@@ -1,7 +1,7 @@
 {
   "events": {
     "20261212-1700-breitscheidstrae-2f": {
-      "status": "pending",
+      "status": "posted",
       "dt": "2026-12-12T17:00:00+01:00",
       "titles": [
         "Begegnungsraum Practise German Meetup (Christmas Edition))"
@@ -10,11 +10,13 @@
       "files": [
         "posts/20261212-1700-breitscheidstrae-2f/story.jpg"
       ],
-      "posted": []
+      "posted": [
+        "posts/20261212-1700-breitscheidstrae-2f/story.jpg"
+      ]
     }
   },
   "seen_ids": [
     "317727741"
   ],
-  "tg_offset": 844640497
+  "tg_offset": 844640499
 }
