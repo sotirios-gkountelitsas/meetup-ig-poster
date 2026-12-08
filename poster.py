@@ -444,11 +444,9 @@ def main():
                 continue
             folder = POSTS / key
             folder.mkdir(parents=True, exist_ok=True)
-            files = [folder / "story.jpg"]
+            files = [folder / "story.jpg", folder / "feed.jpg"]
             render_story(ev, files[0])
-            if is_party(ev):
-                files.append(folder / "feed.jpg")
-                render_feed(ev, files[1])
+            render_feed(ev, files[1])
             state["events"][key] = {
                 "status": "pending", "dt": ev["dt"], "titles": ev["titles"],
                 "caption": caption(ev),
