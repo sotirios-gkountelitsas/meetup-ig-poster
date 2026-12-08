@@ -20,7 +20,7 @@ from pathlib import Path
 
 import jwt
 import requests
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 # ---------------------------------------------------------------- config ----
 GROUPS = [
@@ -143,10 +143,11 @@ def merge_events(events):
         if dt <= now:
             continue
         key = f"{dt:%Y%m%d-%H%M}-{slug(e['venue'])}"
-        m = merged.setdefault(key, {**e, "ids": [], "urls": [], "titles": []})
+        m = merged.setdefault(key, {**e, "ids": [], "urls": [], "titles": [], "groups": []})
         m["ids"].append(e["id"])
         m["urls"].append(e["url"])
         m["titles"].append(e["title"])
+        m["groups"].append(e["group"])
     return merged
 
 
@@ -190,82 +191,123 @@ def cover(img, w, h):
     return img.crop((x, y, x + w, y + h))
 
 
-def texts(ev):
-    dt = datetime.fromisoformat(ev["dt"])
-    date_line = f"{DAYS[dt.weekday()]} {dt.day} {MONTHS[dt.month - 1]} · FROM {dt:%H:%M}"
-    venue_line = " · ".join(x for x in (ev["venue"], ev["address"]) if x)
-    extra = ("Come alone · All levels welcome" if ev["paid"]
-             else "Free entry · Come alone · All levels welcome")
+# venue matching: (substring of venue/address, display name, photo)
+VENUES = [
+    ("breitscheid", "Begegnungsraum", "assets/begegnungsraum.jpg"),
+    ("lange str", "VO BAR", "assets/vobar.jpg"),
+    ("vo bar", "VO BAR", "assets/vobar.jpg"),
+    ("ché", "Café Ché", "assets/cafeche.jpg"),
+    ("che ", "Café Ché", "assets/cafeche.jpg"),
+]
+DEFAULT_PHOTO = "assets/begegnungsraum.jpg"
+ACCENT = (244, 174, 82)
+MONTHS_UP = [m.upper() for m in MONTHS_LONG]
+
+
+def venue_info(ev):
+    hay = f"{ev['venue']} {ev['address']}".lower()
+    for key, name, photo in VENUES:
+        if key in hay:
+            addr = ev["address"] or (ev["venue"] if ev["venue"].lower() != name.lower() else "")
+            return name, addr, photo
+    return ev["venue"], ev["address"], DEFAULT_PHOTO
+
+
+def title_lines(ev):
     if is_party(ev):
-        title = [("LANGUAGE EXCHANGE", DARK), ("PARTY", ORANGE)]
-    else:
-        title = None
-    return date_line, venue_line, extra, title
+        return "LANGUAGE EXCHANGE", "PARTY"
+    groups = set(ev.get("groups") or [ev.get("group", "")])
+    if groups == {GROUPS[0]}:
+        return "GERMAN", "MEETUP"
+    if groups == {GROUPS[1]}:
+        return "SPANISH", "MEETUP"
+    return "LANGUAGE", "MEETUP"
 
 
-def draw_title(d, ev, title, y0, y1, W):
-    if title:
-        f = font(F_BOLD, 88)
-        while d.textlength(title[0][0], font=f) > W - 120:
-            f = font(F_BOLD, f.size - 2)
-        h = f.size * 1.12
-        y = y0 + ((y1 - y0) - 2 * h) / 2 - 8
-        for i, (t, c) in enumerate(title):
-            centered(d, y + i * h, t, f, c, W)
-    else:
-        name = max(ev["titles"], key=len) if len(set(ev["titles"])) == 1 else ev["titles"][0]
-        f, lines = fit_lines(d, name.upper(), F_BOLD, W - 120, 76, 44, 3)
-        h = f.size * 1.15
-        y = y0 + ((y1 - y0) - len(lines) * h) / 2 - 8
-        for i, l in enumerate(lines):
-            centered(d, y + i * h, l, f, DARK if i == 0 else ORANGE, W)
+def fit(d, text, path, size, max_w):
+    f = font(path, size)
+    while d.textlength(text, font=f) > max_w and size > 20:
+        size -= 2
+        f = font(path, size)
+    return f
 
 
-def render_feed(ev, path):
-    W, H = 1080, 1350
-    img = Image.new("RGB", (W, H), CREAM)
-    img.paste(cover(Image.open(ROOT / "assets/photo.jpg").convert("RGB"), W, 760), (0, 295))
+def render(ev, path, W, H, k, top):
+    """Full-bleed photo, dark overlay, left-aligned text block (k = scale)."""
+    name, addr, photo = venue_info(ev)
+    img = cover(ImageOps.exif_transpose(Image.open(ROOT / photo)).convert("RGB"), W, H)
+    shade = Image.new("L", (1, H))
+    for y in range(H):  # darker where the text sits, lighter at the bottom
+        t = y / H
+        shade.putpixel((0, y), int(115 if t < 0.72 else 115 - (t - 0.72) / 0.28 * 75))
+    img = Image.composite(Image.new("RGB", (W, H), (20, 14, 8)), img, shade.resize((W, H)))
     d = ImageDraw.Draw(img)
-    date_line, venue_line, extra, title = texts(ev)
-    draw_title(d, ev, title, 40, 295, W)
-    f, _ = fit_lines(d, date_line, F_BOLD, W - 100, 56, 36, 1)
-    centered(d, 1110, date_line, f, ORANGE, W)
-    f, _ = fit_lines(d, venue_line, F_REG, W - 100, 34, 24, 1)
-    centered(d, 1192, venue_line, f, TEXT, W)
-    centered(d, 1246, extra, font(F_REG, 34), TEXT, W)
+    x, maxw, y = 80, W - 150, top
+    dt = datetime.fromisoformat(ev["dt"])
+
+    pf = font(F_BOLD, int(44 * k))
+    pw, ph = d.textlength("STUTTGART", font=pf) + 64 * k, 76 * k
+    d.rounded_rectangle((x, y, x + pw, y + ph), radius=ph / 2, fill=ORANGE)
+    d.text((x + 32 * k, y + ph / 2), "STUTTGART", font=pf, fill=CREAM, anchor="lm")
+    y += ph + 70 * k
+
+    l1, l2 = title_lines(ev)
+    f1 = fit(d, l1, F_BOLD, int(200 * k), maxw)
+    f2 = fit(d, l2, F_BOLD, int(200 * k), maxw)
+    d.text((x, y), l1, font=f1, fill=ACCENT, anchor="lt")
+    y += f1.size * 0.95
+    d.text((x, y), l2, font=f2, fill=CREAM, anchor="lt")
+    y += f2.size * 0.95 + 45 * k
+
+    fv = fit(d, f"@ {name.upper()}", F_MED, int(72 * k), maxw)
+    d.text((x, y), f"@ {name.upper()}", font=fv, fill=CREAM, anchor="lt")
+    y += fv.size * 1.15
+    if addr:
+        fa = fit(d, addr, F_MED, int(46 * k), maxw)
+        d.text((x, y), addr, font=fa, fill=CREAM, anchor="lt")
+        y += fa.size * 1.3
+    y += 50 * k
+
+    day = f"{DAYS[dt.weekday()]} {dt.day} {MONTHS_UP[dt.month - 1]}"
+    fd = fit(d, day, F_BOLD, int(72 * k), maxw)
+    d.text((x, y), day, font=fd, fill=CREAM, anchor="lt")
+    y += fd.size * 1.1
+    d.text((x, y), f"FROM {dt:%H:%M}", font=fd, fill=CREAM, anchor="lt")
+    y += fd.size * 1.1 + 45 * k
+
+    extra = "Newcomers welcome · All levels" + ("" if ev["paid"] else " · Free")
+    fe = fit(d, extra, F_MED, int(50 * k), maxw)
+    d.text((x, y), extra, font=fe, fill=CREAM, anchor="lt")
     img.save(path, "JPEG", quality=92)
 
 
 def render_story(ev, path):
-    W, H = 1080, 1920
-    img = Image.new("RGB", (W, H), CREAM)
-    d = ImageDraw.Draw(img)
-    # STUTTGART pill
-    pf = font(F_BOLD, 36)
-    tw = d.textlength("STUTTGART", font=pf)
-    pw, ph, py = tw + 90, 74, 170
-    d.rounded_rectangle(((W - pw) / 2, py, (W + pw) / 2, py + ph), radius=ph / 2, fill=ORANGE)
-    centered(d, py + 12, "STUTTGART", pf, CREAM, W)
-    date_line, venue_line, extra, title = texts(ev)
-    draw_title(d, ev, title, 260, 520, W)
-    img.paste(cover(Image.open(ROOT / "assets/photo.jpg").convert("RGB"), W, 860), (0, 540))
-    f, _ = fit_lines(d, date_line, F_BOLD, W - 100, 56, 36, 1)
-    centered(d, 1450, date_line, f, ORANGE, W)
-    f, _ = fit_lines(d, venue_line, F_REG, W - 100, 36, 24, 1)
-    centered(d, 1535, venue_line, f, TEXT, W)
-    centered(d, 1590, extra, font(F_REG, 34), TEXT, W)
-    centered(d, 1665, "RSVP on Meetup · link in bio", font(F_MED, 34), ORANGE, W)
-    img.save(path, "JPEG", quality=92)
+    render(ev, path, 1080, 1920, 1.0, 330)
+
+
+def render_feed(ev, path):
+    render(ev, path, 1080, 1350, 0.78, 100)
+
+
+def lang_line(ev):
+    groups = set(ev.get("groups") or [ev.get("group", "")])
+    parts = []
+    if GROUPS[0] in groups:
+        parts.append("🇩🇪 Deutsch üben · practise German")
+    if GROUPS[1] in groups:
+        parts.append("🇪🇸 practicar español · practise Spanish")
+    return " · ".join(parts + ["🌍 meet people from all over the world"])
 
 
 def caption(ev):
     dt = datetime.fromisoformat(ev["dt"])
     day = f"{DAYS[dt.weekday()].capitalize()}, {dt.day} {MONTHS_LONG[dt.month - 1]}"
-    head = "🎉 Language Exchange Party" if is_party(ev) else f"🗣️ {ev['titles'][0]}"
-    place = ", ".join(x for x in (ev["venue"], ev["address"], ev["city"] or "Stuttgart") if x)
+    head = "🎉 Language Exchange Party" if is_party(ev) else "🗣️ " + " ".join(title_lines(ev)).title()
+    name, addr, _ = venue_info(ev)
+    place = ", ".join(x for x in (name, addr, ev["city"] or "Stuttgart") if x)
     fee = "" if ev["paid"] else "💸 Free entry · all levels welcome\n"
     return (f"{head}\n\n📅 {day} · from {dt:%H:%M}\n📍 {place}\n{fee}\n"
-            f"🇩🇪 Deutsch üben · 🇪🇸 practicar español · 🌍 meet people from all over the world\n\n"
+            f"{lang_line(ev)}\n\n"
             f"RSVP on Meetup – link in bio 🔗\n\n{HASHTAGS}")
 
 
@@ -429,21 +471,19 @@ if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--preview":
         # local preview without any API: python poster.py --preview
         demo = merge_events([
-            {"id": "1", "title": "Language Exchange Party @ VO BAR", "url": "https://meetup.com/x",
-             "dt": "2030-01-15T19:00:00+01:00", "group": GROUPS[0], "venue": "VO BAR",
-             "address": "Lange Str. 9", "city": "Stuttgart", "paid": False},
-            {"id": "2", "title": "Fiesta de intercambio – Language Exchange Party", "url": "https://meetup.com/y",
-             "dt": "2030-01-15T19:00:00+01:00", "group": GROUPS[1], "venue": "VO BAR",
-             "address": "Lange Str. 9", "city": "Stuttgart", "paid": False},
-            {"id": "3", "title": "Deutsch üben im Café – Sprachaustausch für alle Niveaus", "url": "https://meetup.com/z",
-             "dt": "2030-01-20T18:30:00+01:00", "group": GROUPS[0], "venue": "Café Kaiserbau",
-             "address": "Marienstraße 28", "city": "Stuttgart", "paid": False},
+            {"id": "1", "title": "Language Exchange Party", "url": "u1", "dt": "2030-01-15T19:00:00+01:00",
+             "group": GROUPS[0], "venue": "VO BAR", "address": "Lange Str. 9", "city": "Stuttgart", "paid": False},
+            {"id": "2", "title": "Language Exchange Party", "url": "u2", "dt": "2030-01-15T19:00:00+01:00",
+             "group": GROUPS[1], "venue": "VO BAR", "address": "Lange Str. 9", "city": "Stuttgart", "paid": False},
+            {"id": "3", "title": "Practise German Meetup", "url": "u3", "dt": "2030-01-17T17:00:00+01:00",
+             "group": GROUPS[0], "venue": "Breitscheidstraße 2f", "address": "", "city": "Stuttgart", "paid": False},
+            {"id": "4", "title": "Intercambio de español", "url": "u4", "dt": "2030-01-20T19:00:00+01:00",
+             "group": GROUPS[1], "venue": "Café Ché", "address": "Tübinger Str. 10", "city": "Stuttgart", "paid": False},
         ])
         Path("preview").mkdir(exist_ok=True)
         for k, ev in demo.items():
             render_story(ev, f"preview/{k}_story.jpg")
-            if is_party(ev):
-                render_feed(ev, f"preview/{k}_feed.jpg")
+            render_feed(ev, f"preview/{k}_feed.jpg")
             print(k, ev["ids"], "party" if is_party(ev) else "story only")
             print(caption(ev), "\n")
     else:
