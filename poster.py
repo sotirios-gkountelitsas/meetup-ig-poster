@@ -348,6 +348,22 @@ def raw_url(rel):
     return f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{rel}"
 
 
+def setup_check():
+    """Verifies Meetup + Instagram access without posting anything."""
+    try:
+        evs = fetch_events()
+        for e in evs:
+            log(f"  {e['dt']}  {e['title']}  @ {e['venue']}")
+        log("Meetup: OK")
+    except Exception as e:
+        log(f"Meetup: FAILED -> {e}")
+    try:
+        r = requests.get(f"{ig_base()}/{IG_USER_ID}", params={"fields": "username", "access_token": IG_TOKEN}, timeout=30)
+        log(f"Instagram: {'OK ' + r.json().get('username', '') if r.ok else 'FAILED -> ' + r.text}")
+    except Exception as e:
+        log(f"Instagram: FAILED -> {e}")
+
+
 # ------------------------------------------------------------------ main ----
 def main():
     state = json.loads(STATE_FILE.read_text())
@@ -356,6 +372,7 @@ def main():
             tg_read_decisions(state)
         if not TG_CHAT:
             log("TELEGRAM_CHAT_ID not set yet: send any message to your bot, then check this log.")
+            setup_check()
             return
 
         # 1) new events -> images -> Telegram
