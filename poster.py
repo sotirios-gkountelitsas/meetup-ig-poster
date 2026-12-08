@@ -184,20 +184,20 @@ def centered(draw, y, text, f, fill, W):
     draw.text(((W - w) / 2, y), text, font=f, fill=fill)
 
 
-def cover(img, w, h):
+def cover(img, w, h, fx=0.5):
     r = max(w / img.width, h / img.height)
     img = img.resize((round(img.width * r), round(img.height * r)), Image.LANCZOS)
-    x, y = (img.width - w) // 2, (img.height - h) // 2
+    x, y = int((img.width - w) * fx), (img.height - h) // 2
     return img.crop((x, y, x + w, y + h))
 
 
-# venue matching: (substring of venue/address, display name, photo)
+# venue matching: (substring of venue/address, display name, photo, horizontal focus 0=left 1=right)
 VENUES = [
-    ("breitscheid", "Begegnungsraum", "assets/begegnungsraum.jpg"),
-    ("lange str", "VO BAR", "assets/vobar.jpg"),
-    ("vo bar", "VO BAR", "assets/vobar.jpg"),
-    ("ché", "Café Ché", "assets/cafeche.jpg"),
-    ("che ", "Café Ché", "assets/cafeche.jpg"),
+    ("breitscheid", "Begegnungsraum", "assets/begegnungsraum.jpg", 0.92),
+    ("lange str", "VO BAR", "assets/vobar.jpg", 0.5),
+    ("vo bar", "VO BAR", "assets/vobar.jpg", 0.5),
+    ("ché", "Café Ché", "assets/cafeche.jpg", 0.62),
+    ("che ", "Café Ché", "assets/cafeche.jpg", 0.62),
 ]
 DEFAULT_PHOTO = "assets/begegnungsraum.jpg"
 ACCENT = (244, 174, 82)
@@ -206,11 +206,11 @@ MONTHS_UP = [m.upper() for m in MONTHS_LONG]
 
 def venue_info(ev):
     hay = f"{ev['venue']} {ev['address']}".lower()
-    for key, name, photo in VENUES:
+    for key, name, photo, fx in VENUES:
         if key in hay:
             addr = ev["address"] or (ev["venue"] if ev["venue"].lower() != name.lower() else "")
-            return name, addr, photo
-    return ev["venue"], ev["address"], DEFAULT_PHOTO
+            return name, addr, photo, fx
+    return ev["venue"], ev["address"], DEFAULT_PHOTO, 0.92
 
 
 def title_lines(ev):
@@ -224,6 +224,15 @@ def title_lines(ev):
     return "LANGUAGE", "MEETUP"
 
 
+def subtitle(ev):
+    """Text in brackets of the Meetup title, e.g. '(Christmas Edition)' -> 'CHRISTMAS EDITION'."""
+    for t in ev["titles"]:
+        m = re.search(r"\(+([^()]+?)\)+", t)
+        if m:
+            return m.group(1).strip().upper()
+    return ""
+
+
 def fit(d, text, path, size, max_w):
     f = font(path, size)
     while d.textlength(text, font=f) > max_w and size > 20:
@@ -234,8 +243,8 @@ def fit(d, text, path, size, max_w):
 
 def render(ev, path, W, H, k, top):
     """Full-bleed photo, dark overlay, left-aligned text block (k = scale)."""
-    name, addr, photo = venue_info(ev)
-    img = cover(ImageOps.exif_transpose(Image.open(ROOT / photo)).convert("RGB"), W, H)
+    name, addr, photo, fx = venue_info(ev)
+    img = cover(ImageOps.exif_transpose(Image.open(ROOT / photo)).convert("RGB"), W, H, fx)
     shade = Image.new("L", (1, H))
     for y in range(H):  # darker where the text sits, lighter at the bottom
         t = y / H
@@ -257,7 +266,13 @@ def render(ev, path, W, H, k, top):
     d.text((x, y), l1, font=f1, fill=ACCENT, anchor="lt")
     y += f1.size * 0.95
     d.text((x, y), l2, font=f2, fill=CREAM, anchor="lt")
-    y += f2.size * 0.95 + 45 * k
+    y += f2.size * 0.95 + 20 * k
+    sub = subtitle(ev)
+    if sub:
+        fs = fit(d, sub, F_BOLD, int(78 * k), maxw)
+        d.text((x, y), sub, font=fs, fill=ACCENT, anchor="lt")
+        y += fs.size * 1.1
+    y += 25 * k
 
     fv = fit(d, f"@ {name.upper()}", F_MED, int(72 * k), maxw)
     d.text((x, y), f"@ {name.upper()}", font=fv, fill=CREAM, anchor="lt")
@@ -302,8 +317,8 @@ def lang_line(ev):
 def caption(ev):
     dt = datetime.fromisoformat(ev["dt"])
     day = f"{DAYS[dt.weekday()].capitalize()}, {dt.day} {MONTHS_LONG[dt.month - 1]}"
-    head = "🎉 Language Exchange Party" if is_party(ev) else "🗣️ " + " ".join(title_lines(ev)).title()
-    name, addr, _ = venue_info(ev)
+    head = "🎉 Language Exchange Party" if is_party(ev) else "🗣️ " + " ".join(title_lines(ev)).title() + (f" – {subtitle(ev).title()}" if subtitle(ev) else "")
+    name, addr, _, _ = venue_info(ev)
     place = ", ".join(x for x in (name, addr, ev["city"] or "Stuttgart") if x)
     fee = "" if ev["paid"] else "💸 Free entry · all levels welcome\n"
     return (f"{head}\n\n📅 {day} · from {dt:%H:%M}\n📍 {place}\n{fee}\n"
@@ -475,7 +490,7 @@ if __name__ == "__main__":
              "group": GROUPS[0], "venue": "VO BAR", "address": "Lange Str. 9", "city": "Stuttgart", "paid": False},
             {"id": "2", "title": "Language Exchange Party", "url": "u2", "dt": "2030-01-15T19:00:00+01:00",
              "group": GROUPS[1], "venue": "VO BAR", "address": "Lange Str. 9", "city": "Stuttgart", "paid": False},
-            {"id": "3", "title": "Practise German Meetup", "url": "u3", "dt": "2030-01-17T17:00:00+01:00",
+            {"id": "3", "title": "Begegnungsraum Practise German Meetup (Christmas Edition))", "url": "u3", "dt": "2030-01-17T17:00:00+01:00",
              "group": GROUPS[0], "venue": "Breitscheidstraße 2f", "address": "", "city": "Stuttgart", "paid": False},
             {"id": "4", "title": "Intercambio de español", "url": "u4", "dt": "2030-01-20T19:00:00+01:00",
              "group": GROUPS[1], "venue": "Café Ché", "address": "Tübinger Str. 10", "city": "Stuttgart", "paid": False},
