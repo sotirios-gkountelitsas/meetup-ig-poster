@@ -39,7 +39,7 @@ HASHTAGS = ("#stuttgart #languageexchange #sprachaustausch #intercambiodeidiomas
 MEETUP_PRIVATE_KEY = os.environ.get("MEETUP_PRIVATE_KEY", "")
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
+TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID") or "1562355617"
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "state.json"
@@ -113,11 +113,15 @@ def fetch_events():
             n = e["node"]
             v = (n.get("venues") or [{}])[0] or {}
             fee = n.get("feeSettings") or {}
+            venue = (v.get("name") or "").strip()
+            address = (v.get("address") or "").strip()
+            if address and (address.lower() in venue.lower() or venue.lower() in address.lower()):
+                venue, address = address, ""
             out.append({
                 "id": n["id"], "title": n["title"], "url": n["eventUrl"],
                 "dt": n["dateTime"], "group": g,
-                "venue": (v.get("name") or "").strip(),
-                "address": (v.get("address") or "").strip(),
+                "venue": venue,
+                "address": address,
                 "city": (v.get("city") or "").strip(),
                 "paid": bool(fee.get("required")),
             })
