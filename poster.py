@@ -34,7 +34,7 @@ IG_USER_ID = "17841423735641286"
 # Small line under the date (image) and in the caption, per Meetup group. "" = no line.
 GROUP_TAGLINE = {
     "stuttgart-german-practice": "Newcomers welcome · All levels",
-    "stuttgart-spanische-sprache-und-kulturaustausch": "",
+    "stuttgart-spanische-sprache-und-kulturaustausch": "Solo en español · Apúntate por DM",
 }
 PARTY_TAGLINE = "Newcomers welcome · All levels"
 # Hashtags per group (combined when an event is in both groups).
@@ -46,8 +46,18 @@ PARTY_HASHTAGS = "#stuttgart #languageexchange #languageparty #sprachaustausch #
 # Language line in the Instagram caption, per group.
 GROUP_LANG_LINE = {
     "stuttgart-german-practice": "🇩🇪 Deutsch üben · practise German · 🌍 meet people from all over the world",
-    "stuttgart-spanische-sprache-und-kulturaustausch": "🇪🇸 En español – for Spanish speakers",
+    "stuttgart-spanische-sprache-und-kulturaustausch": (
+        "🇪🇸 El encuentro es 100% en español – ideal si lo hablas con fluidez.\n"
+        "(EN: This meetup is held entirely in Spanish.)"),
 }
+# Call to action at the end of the caption, per group.
+GROUP_CTA = {
+    "stuttgart-german-practice": "RSVP on Meetup – link in bio 🔗",
+    "stuttgart-spanische-sprache-und-kulturaustausch": (
+        "📩 ¿Te apuntas? Escríbenos un DM para confirmar tu plaza.\n"
+        "(EN: DM us to confirm your spot.)"),
+}
+DEFAULT_CTA = "RSVP on Meetup – link in bio 🔗"
 PARTY_WORDS = ("party", "fiesta", "party!")
 HASHTAGS = ("#stuttgart #languageexchange #sprachaustausch #intercambiodeidiomas "
             "#stuttgartevents #deutschlernen #aprenderespañol #stuttgartlife #languageparty")
@@ -432,6 +442,13 @@ def hashtags(ev):
     return " ".join(tags)
 
 
+def cta(ev):
+    if is_party(ev):
+        return DEFAULT_CTA
+    ctas = {GROUP_CTA.get(g, DEFAULT_CTA) for g in (ev.get("groups") or [ev.get("group", "")])}
+    return ctas.pop() if len(ctas) == 1 else DEFAULT_CTA
+
+
 def caption(ev):
     dt = datetime.fromisoformat(ev["dt"])
     day = f"{DAYS[dt.weekday()].capitalize()}, {dt.day} {MONTHS_LONG[dt.month - 1]}"
@@ -439,10 +456,11 @@ def caption(ev):
     name, addr, _, _ = venue_info(ev)
     city = ev["city"] or "Stuttgart"
     place = ", ".join(x for x in (name, addr, "" if city.lower() in addr.lower() else city) if x)
-    fee = f"✨ {tagline(ev)}\n" if tagline(ev) else ""
+    tl = tagline(ev)
+    fee = f"✨ {tl}\n" if tl and "DM" not in tl else ""  # DM hint is spelled out in the CTA
     return (f"{head}\n\n📅 {day} · from {dt:%H:%M}\n📍 {place}\n{fee}\n"
             f"{lang_line(ev)}\n\n"
-            f"RSVP on Meetup – link in bio 🔗\n\n{hashtags(ev)}")
+            f"{cta(ev)}\n\n{hashtags(ev)}")
 
 
 # -------------------------------------------------------------- telegram ----
