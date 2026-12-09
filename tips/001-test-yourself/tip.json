@@ -3,13 +3,17 @@
   "title": "Test yourself, don't reread",
   "hook": [
     {
-      "text": "Stop reading"
+      "text": "Forgetting"
     },
     {
-      "text": "your words again."
+      "text": "new words?"
     },
     {
-      "text": "Test yourself!",
+      "text": "Science has",
+      "accent": true
+    },
+    {
+      "text": "a simple fix.",
       "accent": true
     }
   ],
@@ -39,7 +43,7 @@
   "prompt_short": [
     "Test me on these words: [your words]",
     "Say the word in [English]. I answer in [German].",
-    "Ask again the ones I get wrong."
+    "Keep testing all the words, also the ones I know."
   ],
   "prompt_full": "Test me on these words: [paste your words].\nSay each word in [English]. I answer in [German]. Use a random order.\nIf I'm wrong, tell me the answer and ask the word again later.\nStop when I get every word right two times.",
   "cta_a": "Test at home.",
