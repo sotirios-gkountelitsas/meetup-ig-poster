@@ -21,6 +21,7 @@ TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID") or "1562355617"
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
 IG_USER_ID = os.environ.get("IG_USER_ID") or "17841423735641286"
 TG_GROUP_ID = os.environ.get("TG_GROUP_ID", "")  # Telegram community group; gets the IG link every GROUP_DAYS
+TG_GROUP_TOPIC_ID = os.environ.get("TG_GROUP_TOPIC_ID", "")  # forum topic inside the group (e.g. study tips)
 GROUP_DAYS = float(os.environ.get("TIPS_GROUP_DAYS") or "14")  # 14 days -> about 2 tips per month
 FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "")
 FB_PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
@@ -69,7 +70,8 @@ def tg_read_decisions(state):
             for key in ("message", "my_chat_member"):
                 if u.get(key):
                     c = u[key]["chat"]
-                    log("chat id:", c["id"], c.get("type"), c.get("title", ""))
+                    log("chat id:", c["id"], c.get("type"), c.get("title", ""),
+                        "| topic id:", u[key].get("message_thread_id", "-"))
             continue
         action, slug = cq["data"].split(":", 1)
         tip = state["tips"].get(slug)
@@ -163,7 +165,10 @@ def share_to_group(state, slug, tip, hook_slide):
     hook = " ".join(h["text"] for h in t["hook"])
     text = f"🗣 Language tip #{t['number']}: {hook}\n\nSwipe through the tip on Instagram 👇\n{tip['ig_link']}"
     with open(hook_slide, "rb") as f:
-        res = tg("sendPhoto", data={"chat_id": TG_GROUP_ID, "caption": text}, files={"photo": f})
+        data = {"chat_id": TG_GROUP_ID, "caption": text}
+        if TG_GROUP_TOPIC_ID:
+            data["message_thread_id"] = TG_GROUP_TOPIC_ID
+        res = tg("sendPhoto", data=data, files={"photo": f})
     if res.get("ok"):
         state["group_shared_at"] = now().isoformat()
         tip["group_shared"] = 1
