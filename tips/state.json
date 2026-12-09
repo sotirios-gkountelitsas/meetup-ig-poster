@@ -9,6 +9,10 @@
     },
     "004-living-here-is-not-enough": {
       "status": "new"
+    },
+    "001-test-yourself": {
+      "status": "pending",
+      "sent_at": "2026-12-09T11:19:25.288562+00:00"
     }
   },
   "empty_warned": false
