@@ -1,0 +1,180 @@
+"""Language tips: send the next tip to Telegram, publish it on Instagram after ✅.
+
+Runs every 15 minutes (GitHub Actions). Each run:
+  1. reads your ✅ / ❌ taps from Telegram
+  2. publishes approved tips as an Instagram carousel
+  3. if no tip is waiting and the last one was sent >= MIN_DAYS ago, sends the next tip
+"""
+import json, os, sys, time
+from datetime import datetime, timezone
+from pathlib import Path
+import requests
+from render import render
+
+ROOT = Path(__file__).resolve().parent
+STATE_FILE = ROOT / "state.json"
+MIN_DAYS = float(os.environ.get("TIPS_MIN_DAYS") or "3")  # 3 days -> about 2 tips per week
+
+TG_TOKEN = os.environ.get("TIPS_BOT_TOKEN", "")
+TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
+IG_TOKEN = os.environ.get("IG_TOKEN", "")
+IG_USER_ID = os.environ.get("IG_USER_ID") or "17841423735641286"
+REPO = os.environ.get("GITHUB_REPOSITORY", "")
+BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
+
+
+def log(*a):
+    print("[tips]", *a, flush=True)
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+# --------------------------------------------------------------- telegram ----
+def tg(method, **kw):
+    r = requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/{method}", timeout=60, **kw)
+    if not r.ok:
+        log("telegram error", method, r.text)
+    return r.json()
+
+
+def tg_send_tip(slug, slides, caption):
+    files = {f"p{i}": open(p, "rb") for i, p in enumerate(slides)}
+    media = [{"type": "photo", "media": f"attach://p{i}"} for i in range(len(slides))]
+    tg("sendMediaGroup", data={"chat_id": TG_CHAT, "media": json.dumps(media)}, files=files)
+    for f in files.values():
+        f.close()
+    tg("sendMessage", json={
+        "chat_id": TG_CHAT,
+        "text": f"🗣 New language tip: {slug}\n\n{caption}"[:4000],
+        "reply_markup": {"inline_keyboard": [[
+            {"text": "✅ Post", "callback_data": f"ok:{slug}"},
+            {"text": "❌ Skip", "callback_data": f"no:{slug}"}]]},
+    })
+
+
+def tg_read_decisions(state):
+    res = tg("getUpdates", params={"offset": state["tg_offset"] + 1, "timeout": 0})
+    for u in res.get("result", []):
+        state["tg_offset"] = max(state["tg_offset"], u["update_id"])
+        cq = u.get("callback_query")
+        if not cq or ":" not in cq.get("data", ""):
+            if u.get("message"):
+                log("chat id:", u["message"]["chat"]["id"])
+            continue
+        action, slug = cq["data"].split(":", 1)
+        tip = state["tips"].get(slug)
+        tg("answerCallbackQuery", json={"callback_query_id": cq["id"]})
+        if not tip or tip["status"] != "pending":
+            continue
+        tip["status"] = "approved" if action == "ok" else "skipped"
+        tg("editMessageReplyMarkup", json={"chat_id": TG_CHAT, "message_id": cq["message"]["message_id"],
+                                           "reply_markup": {"inline_keyboard": []}})
+        tg("sendMessage", json={"chat_id": TG_CHAT, "reply_to_message_id": cq["message"]["message_id"],
+                                "text": "✅ Approved. Posting within 15 min." if action == "ok" else "❌ Skipped."})
+        log(slug, tip["status"])
+
+
+# -------------------------------------------------------------- instagram ----
+def ig_base():
+    host = "graph.instagram.com" if IG_TOKEN.startswith("IG") else "graph.facebook.com"
+    return f"https://{host}/v23.0"
+
+
+def ig_wait(cid):
+    for _ in range(30):
+        s = requests.get(f"{ig_base()}/{cid}", params={"fields": "status_code", "access_token": IG_TOKEN},
+                         timeout=30).json()
+        if s.get("status_code") == "FINISHED":
+            return
+        if s.get("status_code") == "ERROR":
+            raise RuntimeError(f"IG processing error: {s}")
+        time.sleep(4)
+
+
+def ig_post(url, **data):
+    r = requests.post(url, data={**data, "access_token": IG_TOKEN}, timeout=60)
+    if not r.ok:
+        raise RuntimeError(f"IG error: {r.text}")
+    return r.json()["id"]
+
+
+def ig_publish_carousel(image_urls, caption):
+    base = f"{ig_base()}/{IG_USER_ID}"
+    children = []
+    for u in image_urls:
+        cid = ig_post(f"{base}/media", image_url=u, is_carousel_item="true")
+        ig_wait(cid)
+        children.append(cid)
+    parent = ig_post(f"{base}/media", media_type="CAROUSEL", children=",".join(children), caption=caption)
+    ig_wait(parent)
+    return ig_post(f"{base}/media_publish", creation_id=parent)
+
+
+def raw_url(path):
+    rel = path.resolve().relative_to(ROOT.parent).as_posix()
+    return f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{rel}"
+
+
+# ------------------------------------------------------------------- main ----
+def tip_folders():
+    return sorted(p for p in ROOT.iterdir() if (p / "tip.json").exists())
+
+
+def main():
+    state = json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {"tg_offset": 0, "tips": {}}
+    for f in tip_folders():
+        state["tips"].setdefault(f.name, {"status": "new"})
+    try:
+        if not TG_TOKEN:
+            log("TIPS_BOT_TOKEN missing"); return
+        tg_read_decisions(state)
+        if not TG_CHAT:
+            log("TELEGRAM_CHAT_ID missing: send any message to the tips bot, then check this log."); return
+
+        # publish approved tips
+        for slug, tip in state["tips"].items():
+            if tip["status"] != "approved":
+                continue
+            folder = ROOT / slug
+            slides = sorted((folder / "slides").glob("*.png"))
+            caption = (folder / "caption.txt").read_text(encoding="utf-8")
+            try:
+                tip["ig_id"] = ig_publish_carousel([raw_url(p) for p in slides], caption)
+                tip["status"] = "posted"
+                tip["posted_at"] = now().isoformat()
+                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"📸 Posted on Instagram: {slug}"})
+            except Exception as e:
+                log("publish failed", slug, e)
+                tip["error"] = str(e)[:500]
+                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ Could not post {slug}:\n{str(e)[:500]}"})
+
+        # send the next tip
+        if any(t["status"] in ("pending", "approved") for t in state["tips"].values()):
+            return
+        sent = [t["posted_at"] for t in state["tips"].values() if t.get("posted_at")]  # skipped tips don't count
+        if sent and (now() - datetime.fromisoformat(max(sent))).total_seconds() < MIN_DAYS * 86400:
+            return
+        nxt = next((f for f in tip_folders() if state["tips"][f.name]["status"] == "new"), None)
+        if not nxt:
+            if not state.get("empty_warned"):
+                tg("sendMessage", json={"chat_id": TG_CHAT, "text": "📭 No new language tips left. Time to add more."})
+                state["empty_warned"] = True
+            return
+        state["empty_warned"] = False
+        slides, caption = render(nxt)  # slides are committed by the workflow, so IG can fetch them later
+        tg_send_tip(nxt.name, slides, caption)
+        state["tips"][nxt.name].update(status="pending", sent_at=now().isoformat())
+        log("sent", nxt.name)
+    finally:
+        STATE_FILE.write_text(json.dumps(state, indent=2))
+
+
+if __name__ == "__main__":
+    if "--preview" in sys.argv:
+        for f in tip_folders():
+            render(f)
+        print("rendered", len(tip_folders()), "tips")
+    else:
+        main()
