@@ -27,12 +27,13 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - name: Poll every 5 minutes
+      - name: Check Meetup every ~5 min, react to Telegram taps instantly
         env:
           MEETUP_PRIVATE_KEY: ${{ secrets.MEETUP_PRIVATE_KEY }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          LISTEN_SECONDS: "280"
         run: |
           git config user.name "poster-bot"
           git config user.email "poster-bot@users.noreply.github.com"
@@ -46,7 +47,7 @@ jobs:
               git commit -q -m "poster: update state"
               git pull -q --rebase && git push -q || echo "push failed, retrying next round"
             fi
-            sleep 300
+            sleep 5
           done
       - name: Start next run
         if: ${{ !cancelled() }}
