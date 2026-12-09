@@ -1,0 +1,38 @@
+{
+  "number": 3,
+  "title": "Space it out",
+  "hook": [
+    {
+      "text": "1 hour today?"
+    },
+    {
+      "text": "Or 15 minutes"
+    },
+    {
+      "text": "on 4 days?",
+      "accent": true
+    }
+  ],
+  "hook_sub": "Same time. Very different results.",
+  "research": {
+    "title": "What research says",
+    "intro": "Researchers looked at 48 experiments about learning words.",
+    "text": "Learning a little on many days works better than learning a lot in one day. The difference is biggest after a few weeks.",
+    "source": "Kim & Webb (2022), Language Learning"
+  },
+  "steps": [
+    "Learn new words today.",
+    "Test yourself again in 1–2 days.",
+    "Test again after 1 week. Then after 1 month."
+  ],
+  "prompt_title": "Let AI plan it",
+  "prompt_short": [
+    "Here are the words I learned today: [your words]",
+    "Test me now.",
+    "I come back in [2 days] and in [1 week]. Test me again."
+  ],
+  "prompt_full": "Here are the words I learned today: [paste your words].\nTest me now, one word at a time.\nI will come back to this chat in [2 days] and in [1 week] and write \"test me\". Then test me again, and start with the words I got wrong.",
+  "cta_a": "A little every day.",
+  "cta_b": "Not a lot in one day.",
+  "caption_intro": "Cramming feels productive. But you forget fast 👇\n\nResearch on 48 experiments shows: learning a little on many days beats learning a lot in one day, especially if you need the words weeks later."
+}
