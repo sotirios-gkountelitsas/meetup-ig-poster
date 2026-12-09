@@ -73,7 +73,7 @@ def base(label, n, total=5):
     d.text((108, 90), label, font=pf, fill=WHITE)
     d.text((W - 80, 95), f"{n}/{total}", font=font("Medium", 30), fill=GREY, anchor="ra")
     d.text((80, H - 90), HANDLE, font=font("Medium", 28), fill=GREY)
-    if n < total:
+    if n == 1:  # swipe cue only on the first slide
         d.text((W - 80, H - 90), "swipe for more", font=font("Medium", 28), fill=ORANGE, anchor="ra")
     return im, d
 
