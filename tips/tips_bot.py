@@ -1,8 +1,9 @@
-"""Language tips: send the next tip to Telegram, publish it on Instagram after ✅.
+"""Language tips: send the next tip to Telegram, publish it on Instagram (and Facebook) after ✅.
 
 Runs every 15 minutes (GitHub Actions). Each run:
   1. reads your ✅ / ❌ taps from Telegram
-  2. publishes approved tips as an Instagram carousel
+  2. publishes approved tips as an Instagram carousel and, if FB_PAGE_ID/FB_PAGE_TOKEN are set,
+     as a multi-photo post on the Facebook page
   3. if no tip is waiting and the last one was sent >= MIN_DAYS ago, sends the next tip
 """
 import json, os, sys, time
@@ -19,6 +20,9 @@ TG_TOKEN = os.environ.get("TIPS_BOT_TOKEN", "")
 TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID") or "1562355617"
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
 IG_USER_ID = os.environ.get("IG_USER_ID") or "17841423735641286"
+FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "")
+FB_PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
+FB_LINK = os.environ.get("FB_LINK", "")  # on Facebook, replaces "Link in bio." in the caption
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
 BRANCH = os.environ.get("GITHUB_REF_NAME", "main")
 
@@ -112,6 +116,28 @@ def ig_publish_carousel(image_urls, caption):
     return ig_post(f"{base}/media_publish", creation_id=parent)
 
 
+# --------------------------------------------------------------- facebook ----
+def fb_post(path, **data):
+    r = requests.post(f"https://graph.facebook.com/v23.0/{path}",
+                      data={**data, "access_token": FB_PAGE_TOKEN}, timeout=60)
+    if not r.ok:
+        raise RuntimeError(f"FB error: {r.text}")
+    return r.json()["id"]
+
+
+def fb_caption(caption):
+    if FB_LINK:
+        return caption.replace("Link in bio.", f"Join us: {FB_LINK}")
+    return caption.replace(" Link in bio.", "")
+
+
+def fb_publish_album(image_urls, caption):
+    """Multi-photo post on the page: upload photos unpublished, then attach them to one feed post."""
+    ids = [fb_post(f"{FB_PAGE_ID}/photos", url=u, published="false") for u in image_urls]
+    media = {f"attached_media[{i}]": json.dumps({"media_fbid": pid}) for i, pid in enumerate(ids)}
+    return fb_post(f"{FB_PAGE_ID}/feed", message=fb_caption(caption), **media)
+
+
 def raw_url(path):
     rel = path.resolve().relative_to(ROOT.parent).as_posix()
     return f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{rel}"
@@ -140,15 +166,28 @@ def main():
             folder = ROOT / slug
             slides = sorted((folder / "slides").glob("*.png"))
             caption = (folder / "caption.txt").read_text(encoding="utf-8")
+            urls = [raw_url(p) for p in slides]
             try:
-                tip["ig_id"] = ig_publish_carousel([raw_url(p) for p in slides], caption)
+                tip["ig_id"] = ig_publish_carousel(urls, caption)
                 tip["status"] = "posted"
                 tip["posted_at"] = now().isoformat()
+                tip.pop("error", None)
                 tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"📸 Posted on Instagram: {slug}"})
             except Exception as e:
                 log("publish failed", slug, e)
                 tip["error"] = str(e)[:500]
                 tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ Could not post {slug}:\n{str(e)[:500]}"})
+                continue
+            # Facebook: one attempt after Instagram succeeded; a failure here never blocks Instagram
+            if FB_PAGE_ID and FB_PAGE_TOKEN:
+                try:
+                    tip["fb_id"] = fb_publish_album(urls, caption)
+                    tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"📘 Posted on Facebook: {slug}"})
+                except Exception as e:
+                    log("facebook failed", slug, e)
+                    tip["fb_error"] = str(e)[:500]
+                    tg("sendMessage", json={"chat_id": TG_CHAT,
+                                            "text": f"⚠️ Instagram OK, but Facebook failed for {slug}:\n{str(e)[:500]}"})
 
         # send the next tip
         if any(t["status"] in ("pending", "approved") for t in state["tips"].values()):
