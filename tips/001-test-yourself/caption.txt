@@ -1,0 +1,18 @@
+Do you learn new words by reading them again and again? There is a better way 👇
+
+In a study, students learned 40 new words. One group kept testing themselves on all the words. After one week, they remembered 80%. The other group stopped testing a word once they knew it. They remembered only 36%. 🤯
+
+📋 COPY THIS PROMPT (works in ChatGPT, Claude, any AI):
+
+Test me on these words: [paste your words].
+Say each word in [English]. I answer in [German]. Use a random order.
+If I'm wrong, tell me the answer and ask the word again later.
+Stop when I get every word right two times.
+
+📚 Source: Karpicke & Roediger (2008), Science
+
+🗣 Practise at home, then speak with real people at our language exchange in Stuttgart. Link in bio.
+
+💾 Save this. 📲 Send it to a friend who is learning a language.
+
+#languagelearning #deutschlernen #learngerman #aprenderespañol #languageexchange #stuttgart #studytips

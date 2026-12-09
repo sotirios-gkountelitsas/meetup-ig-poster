@@ -2,7 +2,8 @@
   "tg_offset": 0,
   "tips": {
     "001-test-yourself": {
-      "status": "new"
+      "status": "pending",
+      "sent_at": "2026-12-09T10:05:16.888906+00:00"
     },
     "002-hints-not-answers": {
       "status": "new"
@@ -13,5 +14,6 @@
     "004-living-here-is-not-enough": {
       "status": "new"
     }
-  }
+  },
+  "empty_warned": false
 }
