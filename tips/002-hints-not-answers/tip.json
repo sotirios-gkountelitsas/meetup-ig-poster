@@ -3,17 +3,21 @@
   "title": "Ask for hints, not answers",
   "hook": [
     {
-      "text": "Don't just"
+      "text": "Same mistakes"
     },
     {
-      "text": "get corrected."
+      "text": "again and again?"
     },
     {
-      "text": "Fix it yourself.",
+      "text": "Science has",
+      "accent": true
+    },
+    {
+      "text": "the fix.",
       "accent": true
     }
   ],
-  "hook_sub": "A better way to learn from your mistakes.",
+  "hook_sub": "And it's not what most people think.",
   "research": {
     "title": "What research says",
     "intro": "Researchers compared 15 studies about correcting learners.",
@@ -34,5 +38,5 @@
   "prompt_full": "Chat with me in [German]. My level is [B1].\nWhen I make a mistake, don't fix it for me. Give me a small hint, like \"check the verb\".\nThen I try again. If I'm wrong two times, show me the right sentence.\nKeep your answers short. Ask me a question each time.",
   "cta_a": "Make mistakes.",
   "cta_b": "Fix them yourself.",
-  "caption_intro": "Mistakes are good. But how you fix them matters 👇\n\nResearch shows: learners who get a small hint and fix the mistake themselves learn more than learners who just hear the right answer."
+  "caption_intro": "Mistakes are good. But how you fix them matters 👇\n\nResearchers compared 15 classroom studies about correcting learners. Some learners just heard the right sentence. Others got a small hint, like \"check the verb\", and fixed the mistake themselves. Both groups improved. But the hint group improved more.\n\nThe researchers think this is because you have to find the right words yourself. That extra effort helps you remember."
 }
