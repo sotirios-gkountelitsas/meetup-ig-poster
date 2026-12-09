@@ -13,7 +13,7 @@
       "accent": true
     }
   ],
-  "hook_sub": "Same time. Very different results.",
+  "hook_sub": "Same time. One works much better.",
   "research": {
     "title": "What research says",
     "intro": "Researchers looked at 48 experiments about learning words.",
@@ -34,5 +34,5 @@
   "prompt_full": "Here are the words I learned today: [paste your words].\nTest me now, one word at a time.\nI will come back to this chat in [2 days] and in [1 week] and write \"test me\". Then test me again, and start with the words I got wrong.",
   "cta_a": "A little every day.",
   "cta_b": "Not a lot in one day.",
-  "caption_intro": "Cramming feels productive. But you forget fast 👇\n\nResearch on 48 experiments shows: learning a little on many days beats learning a lot in one day, especially if you need the words weeks later."
+  "caption_intro": "Learning everything in one day feels productive. But you forget fast 👇\n\nResearchers looked at 48 experiments about learning words. Learning a little on many days worked better than learning a lot in one day. The difference was biggest when people were tested weeks later."
 }
