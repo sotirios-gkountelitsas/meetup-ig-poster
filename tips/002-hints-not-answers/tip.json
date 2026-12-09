@@ -1,0 +1,38 @@
+{
+  "number": 2,
+  "title": "Ask for hints, not answers",
+  "hook": [
+    {
+      "text": "Don't just"
+    },
+    {
+      "text": "get corrected."
+    },
+    {
+      "text": "Fix it yourself.",
+      "accent": true
+    }
+  ],
+  "hook_sub": "A better way to learn from your mistakes.",
+  "research": {
+    "title": "What research says",
+    "intro": "Researchers compared 15 studies about correcting learners.",
+    "text": "Some learners just heard the right sentence. Others got a small hint and fixed the mistake themselves. The second group learned more.",
+    "source": "Lyster & Saito (2010), Studies in Second Language Acquisition"
+  },
+  "steps": [
+    "Tell your partner: \"Please correct me.\"",
+    "Ask for a hint, not the answer. For example: \"Check the verb.\"",
+    "Say the full sentence again, the right way."
+  ],
+  "prompt_title": "Let AI give you hints",
+  "prompt_short": [
+    "Chat with me in [German]. My level is [B1].",
+    "When I make a mistake, don't fix it. Give me a small hint.",
+    "Then I try again."
+  ],
+  "prompt_full": "Chat with me in [German]. My level is [B1].\nWhen I make a mistake, don't fix it for me. Give me a small hint, like \"check the verb\".\nThen I try again. If I'm wrong two times, show me the right sentence.\nKeep your answers short. Ask me a question each time.",
+  "cta_a": "Make mistakes.",
+  "cta_b": "Fix them yourself.",
+  "caption_intro": "Mistakes are good. But how you fix them matters 👇\n\nResearch shows: learners who get a small hint and fix the mistake themselves learn more than learners who just hear the right answer."
+}
