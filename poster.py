@@ -31,6 +31,23 @@ MEETUP_MEMBER_ID = "288344250"
 MEETUP_CLIENT_KEY = "m4340vb668pf18s1incsai44nl"
 MEETUP_SIGNING_KEY_ID = "YJAFqVBsS7QVjusf6rQO_T3ZtDBC8VMj9GntVopRzRk"
 IG_USER_ID = "17841423735641286"
+# Small line under the date (image) and in the caption, per Meetup group. "" = no line.
+GROUP_TAGLINE = {
+    "stuttgart-german-practice": "Newcomers welcome · All levels",
+    "stuttgart-spanische-sprache-und-kulturaustausch": "",
+}
+PARTY_TAGLINE = "Newcomers welcome · All levels"
+# Hashtags per group (combined when an event is in both groups).
+GROUP_HASHTAGS = {
+    "stuttgart-german-practice": "#stuttgart #deutschlernen #deutschüben #sprachaustausch #languageexchange #stuttgartevents #stuttgartlife",
+    "stuttgart-spanische-sprache-und-kulturaustausch": "#stuttgart #hispanosenstuttgart #latinosenalemania #hispanosenalemania #comunidadhispana #stuttgartevents #stuttgartlife",
+}
+PARTY_HASHTAGS = "#stuttgart #languageexchange #languageparty #sprachaustausch #intercambiodeidiomas #stuttgartevents #stuttgartlife"
+# Language line in the Instagram caption, per group.
+GROUP_LANG_LINE = {
+    "stuttgart-german-practice": "🇩🇪 Deutsch üben · practise German · 🌍 meet people from all over the world",
+    "stuttgart-spanische-sprache-und-kulturaustausch": "🇪🇸 En español – for Spanish speakers",
+}
 PARTY_WORDS = ("party", "fiesta", "party!")
 HASHTAGS = ("#stuttgart #languageexchange #sprachaustausch #intercambiodeidiomas "
             "#stuttgartevents #deutschlernen #aprenderespañol #stuttgartlife #languageparty")
@@ -305,6 +322,13 @@ def clean_title(t):
     return re.sub(r"\s+", " ", t)
 
 
+def tagline(ev):
+    if is_party(ev):
+        return PARTY_TAGLINE
+    lines = {GROUP_TAGLINE.get(g, "") for g in (ev.get("groups") or [ev.get("group", "")])}
+    return lines.pop() if len(lines) == 1 else ""
+
+
 def subtitle(ev):
     """Bracket text of the Meetup title ('(Christmas Edition)'), or the title itself
     when it names a special event ('Cena mexicana | ...')."""
@@ -377,9 +401,10 @@ def render(ev, path, W, H, k, top):
     d.text((x, y), f"FROM {dt:%H:%M}", font=fd, fill=CREAM, anchor="lt")
     y += fd.size * 1.1 + 45 * k
 
-    extra = "Newcomers welcome · All levels" + ("" if ev["paid"] else " · Free")
-    fe = fit(d, extra, F_MED, int(50 * k), maxw)
-    d.text((x, y), extra, font=fe, fill=CREAM, anchor="lt")
+    extra = tagline(ev)
+    if extra:
+        fe = fit(d, extra, F_MED, int(50 * k), maxw)
+        d.text((x, y), extra, font=fe, fill=CREAM, anchor="lt")
     img.save(path, "JPEG", quality=92)
 
 
@@ -393,12 +418,18 @@ def render_feed(ev, path):
 
 def lang_line(ev):
     groups = set(ev.get("groups") or [ev.get("group", "")])
-    parts = []
-    if GROUPS[0] in groups:
-        parts.append("🇩🇪 Deutsch üben · practise German")
-    if GROUPS[1] in groups:
-        parts.append("🇪🇸 practicar español · practise Spanish")
-    return " · ".join(parts + ["🌍 meet people from all over the world"])
+    parts = [GROUP_LANG_LINE[g] for g in GROUPS if g in groups and GROUP_LANG_LINE.get(g)]
+    return "\n".join(parts)
+
+
+def hashtags(ev):
+    if is_party(ev):
+        return PARTY_HASHTAGS
+    tags = []
+    for g in GROUPS:
+        if g in set(ev.get("groups") or [ev.get("group", "")]):
+            tags += [t for t in GROUP_HASHTAGS.get(g, "").split() if t not in tags]
+    return " ".join(tags)
 
 
 def caption(ev):
@@ -408,10 +439,10 @@ def caption(ev):
     name, addr, _, _ = venue_info(ev)
     city = ev["city"] or "Stuttgart"
     place = ", ".join(x for x in (name, addr, "" if city.lower() in addr.lower() else city) if x)
-    fee = "" if ev["paid"] else "💸 Free entry · all levels welcome\n"
+    fee = f"✨ {tagline(ev)}\n" if tagline(ev) else ""
     return (f"{head}\n\n📅 {day} · from {dt:%H:%M}\n📍 {place}\n{fee}\n"
             f"{lang_line(ev)}\n\n"
-            f"RSVP on Meetup – link in bio 🔗\n\n{HASHTAGS}")
+            f"RSVP on Meetup – link in bio 🔗\n\n{hashtags(ev)}")
 
 
 # -------------------------------------------------------------- telegram ----
