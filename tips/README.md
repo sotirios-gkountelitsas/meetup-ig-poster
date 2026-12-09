@@ -33,7 +33,7 @@ Tips go out in folder order (001, 002, 003 …). To add a tip: add a new folder 
    Then open your new bot and press **Start**.
    (A separate bot, so it doesn't mix with the Meetup bot.)
 2. In the repo: Settings → Secrets and variables → Actions → New repository secret:
-   - `TIPS_BOT_TOKEN` = the new bot token
+   - `TELEGRAM_BOT_TOKEN_LANGUAGE_TIPS` = the new bot token
    - `TELEGRAM_CHAT_ID` and `IG_TOKEN` are already there from the Meetup bot.
 3. Actions → "Language tips → Instagram" → **Run workflow**. Tip #1 arrives on Telegram.
 

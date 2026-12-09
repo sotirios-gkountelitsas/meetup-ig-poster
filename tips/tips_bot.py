@@ -16,7 +16,7 @@ STATE_FILE = ROOT / "state.json"
 MIN_DAYS = float(os.environ.get("TIPS_MIN_DAYS") or "3")  # 3 days -> about 2 tips per week
 
 TG_TOKEN = os.environ.get("TIPS_BOT_TOKEN", "")
-TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID", "")
+TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID") or "1562355617"
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
 IG_USER_ID = os.environ.get("IG_USER_ID") or "17841423735641286"
 REPO = os.environ.get("GITHUB_REPOSITORY", "")
