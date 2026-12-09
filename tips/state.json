@@ -1,5 +1,5 @@
 {
-  "tg_offset": 0,
+  "tg_offset": 230012300,
   "tips": {
     "002-hints-not-answers": {
       "status": "new"
@@ -11,8 +11,11 @@
       "status": "new"
     },
     "001-test-yourself": {
-      "status": "pending",
-      "sent_at": "2026-12-09T11:19:25.288562+00:00"
+      "status": "posted",
+      "sent_at": "2026-12-09T11:19:25.288562+00:00",
+      "ig_id": "18662281405059609",
+      "posted_at": "2026-12-09T11:32:51.473502+00:00",
+      "fb_id": "101713399198515_1186885377421729"
     }
   },
   "empty_warned": false
