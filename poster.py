@@ -512,11 +512,12 @@ def tg_read_decisions(state):
             continue
         ev["status"] = "approved" if action == "ok" else "skipped"
         tg("answerCallbackQuery", json={"callback_query_id": cq["id"],
-                                        "text": "Will be posted within 15 min" if action == "ok" else "Skipped"})
+                                        "text": "Approved" if action == "ok" else "Skipped"})
         tg("editMessageReplyMarkup", json={"chat_id": TG_CHAT, "message_id": cq["message"]["message_id"],
                                            "reply_markup": {"inline_keyboard": []}})
         tg("sendMessage", json={"chat_id": TG_CHAT, "reply_to_message_id": cq["message"]["message_id"],
-                                "text": "✅ Approved – posting within 15 min" if action == "ok" else "❌ Skipped"})
+                                "text": ("✅ Approved – posting to Instagram now…" if action == "ok"
+                                         else "❌ Skipped – this event will NOT be posted on Instagram.")})
         log(f"{key}: {ev['status']}")
 
 
@@ -549,7 +550,13 @@ def ig_publish(image_url, story, text=None):
                       data={"creation_id": cid, "access_token": IG_TOKEN}, timeout=60)
     if not r.ok:
         raise RuntimeError(f"IG publish failed: {r.text}")
-    return r.json()["id"]
+    media_id = r.json()["id"]
+    try:
+        link = requests.get(f"{base}/{media_id}", params={"fields": "permalink", "access_token": IG_TOKEN},
+                            timeout=30).json().get("permalink", "")
+    except requests.RequestException:
+        link = ""
+    return link
 
 
 def raw_url(rel):
@@ -612,18 +619,24 @@ def main():
                 ev["status"] = "expired"
                 continue
             try:
+                links = ev.setdefault("links", {})
                 for rel in ev["files"]:
                     if rel in ev["posted"]:
                         continue
                     story = rel.endswith("story.jpg")
-                    ig_publish(raw_url(rel), story, None if story else ev["caption"])
+                    links[rel] = ig_publish(raw_url(rel), story, None if story else ev["caption"])
                     ev["posted"].append(rel)
                 ev["status"] = "posted"
-                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"📸 Posted on Instagram: {ev['titles'][0]}"})
+                lines = [f"✅ Successfully posted on Instagram: {ev['titles'][0]}"]
+                for rel in ev["files"]:
+                    kind = "Story" if rel.endswith("story.jpg") else "Feed post"
+                    lines.append(f"• {kind}: {links.get(rel) or 'live'}")
+                tg("sendMessage", json={"chat_id": TG_CHAT, "text": "\n".join(lines),
+                                        "disable_web_page_preview": True})
                 log(f"{key}: posted")
             except Exception as e:  # keep state, retry next run
                 log(f"{key}: {e}")
-                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ Instagram post failed ({key}):\n{e}"[:4000]})
+                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ NOT posted – Instagram error for {ev['titles'][0]}. I'll retry in 5 min.\n\n{e}"[:4000]})
     finally:
         STATE_FILE.write_text(json.dumps(state, indent=2, ensure_ascii=False))
 
