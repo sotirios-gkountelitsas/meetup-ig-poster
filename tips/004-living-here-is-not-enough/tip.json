@@ -3,21 +3,25 @@
   "title": "Living here is not enough",
   "hook": [
     {
-      "text": "You live in"
+      "text": "Living in"
     },
     {
-      "text": "Germany."
+      "text": "Germany?"
     },
     {
-      "text": "So you learn German?",
+      "text": "Is that enough",
+      "accent": true
+    },
+    {
+      "text": "to learn German?",
       "accent": true
     }
   ],
-  "hook_sub": "Not automatically. Here is what really helps.",
+  "hook_sub": "Most people think so.\nScience says otherwise.",
   "research": {
     "title": "What research says",
-    "intro": "Researchers studied people who learn a language abroad.",
-    "text": "Living in a country is not enough. The people who talked more with others improved more.",
+    "intro": "Researchers studied students who learn a language abroad.",
+    "text": "Living in a country is not enough. The students who talked more with others improved more.",
     "source": "Isabelli-García et al. (2018), Language Teaching"
   },
   "steps": [
@@ -34,5 +38,5 @@
   "prompt_full": "I'm going to a language meetup. Help me practise small talk in [German]. My level is [A2].\nAsk me easy questions about my life, one by one, like a new friend would.\nAt the end, show me my 3 most important mistakes.",
   "cta_a": "Don't just live here.",
   "cta_b": "Talk here.",
-  "caption_intro": "Many people live in Germany for years and still don't speak German 👇\n\nResearch on learning abroad shows: just being in the country is not enough. The people who talk more improve more."
+  "caption_intro": "Many people live in Germany for years and still don't speak German 👇\n\nResearchers looked at many studies of students who learned a language abroad. Just being in the country was not enough. In many studies, the students who had more real conversations improved more. The results were not the same in every study, but the message is clear: being here helps only if you use the language."
 }
