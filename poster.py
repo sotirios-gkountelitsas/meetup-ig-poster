@@ -91,6 +91,7 @@ query($urlname: String!) {
         id title eventUrl dateTime
         venues { name address city }
         feeSettings { required amount currency }
+        featuredEventPhoto { id baseUrl PHOTO_EXTRA }
       } }
     }
   }
@@ -101,11 +102,16 @@ def fetch_events():
     token = meetup_token()
     out = []
     for g in GROUPS:
-        r = requests.post("https://api.meetup.com/gql-ext",
-                          json={"query": EVENTS_QUERY, "variables": {"urlname": g}},
-                          headers={"Authorization": f"Bearer {token}"}, timeout=30)
-        r.raise_for_status()
-        data = r.json()
+        data = None
+        for extra in ("highResUrl", ""):
+            q = EVENTS_QUERY.replace("PHOTO_EXTRA", extra)
+            r = requests.post("https://api.meetup.com/gql-ext",
+                              json={"query": q, "variables": {"urlname": g}},
+                              headers={"Authorization": f"Bearer {token}"}, timeout=30)
+            r.raise_for_status()
+            data = r.json()
+            if not (data.get("errors") and extra and extra in json.dumps(data["errors"])):
+                break
         if data.get("errors"):
             raise RuntimeError(f"Meetup API error for {g}: {data['errors']}")
         group = data["data"]["groupByUrlname"]
@@ -124,9 +130,20 @@ def fetch_events():
                 "address": address,
                 "city": (v.get("city") or "").strip(),
                 "paid": bool(fee.get("required")),
+                "photo": photo_url(n.get("featuredEventPhoto")),
             })
     log(f"Meetup: {len(out)} active events")
     return out
+
+
+def photo_url(ph):
+    if not ph:
+        return ""
+    if ph.get("highResUrl"):
+        return ph["highResUrl"]
+    if ph.get("baseUrl") and ph.get("id"):
+        return f"{ph['baseUrl'].rstrip('/')}/highres_{ph['id']}.jpeg"
+    return ""
 
 
 def slug(s):
@@ -148,6 +165,7 @@ def merge_events(events):
         m["urls"].append(e["url"])
         m["titles"].append(e["title"])
         m["groups"].append(e["group"])
+        m["photo"] = m.get("photo") or e.get("photo", "")
     return merged
 
 
@@ -204,13 +222,68 @@ ACCENT = (244, 174, 82)
 MONTHS_UP = [m.upper() for m in MONTHS_LONG]
 
 
+def short_venue(name):
+    name = re.split(r"\s[–—|-]\s|,", name)[0].strip()
+    return name[:28].rstrip()
+
+
+def short_address(addr):
+    return re.sub(r",\s*(Germany|Deutschland)\s*$", "", addr.strip())
+
+
+def blur_faces(src, dst):
+    """Blurs every detected face (YuNet; 2x pass for small faces at the back)."""
+    import cv2
+    import numpy as np
+    im = np.array(ImageOps.exif_transpose(Image.open(src)).convert("RGB"))[:, :, ::-1].copy()
+    h, w = im.shape[:2]
+    det = cv2.FaceDetectorYN.create(str(ROOT / "assets/yunet.onnx"), "", (w, h), 0.6, 0.3, 5000)
+    faces = []
+    for sc in (1.0, 2.0):
+        img = im if sc == 1 else cv2.resize(im, None, fx=sc, fy=sc)
+        det.setInputSize((img.shape[1], img.shape[0]))
+        _, f = det.detect(img)
+        if f is not None:
+            faces += [(x / sc, y / sc, fw / sc, fh / sc) for x, y, fw, fh in f[:, :4]]
+    for x, y, fw, fh in faces:
+        cx, cy, r = x + fw / 2, y + fh / 2, max(fw, fh) * 0.75
+        x0, y0 = int(max(cx - r, 0)), int(max(cy - r * 1.1, 0))
+        x1, y1 = int(min(cx + r, w)), int(min(cy + r, h))
+        if x1 <= x0 or y1 <= y0:
+            continue
+        roi = im[y0:y1, x0:x1]
+        k = max(15, (int(r * 0.6) // 2) * 2 + 1)
+        mask = np.zeros(roi.shape[:2], np.uint8)
+        cv2.ellipse(mask, ((x1 - x0) // 2, (y1 - y0) // 2), ((x1 - x0) // 2, (y1 - y0) // 2), 0, 0, 360, 255, -1)
+        mask = cv2.GaussianBlur(mask, (21, 21), 0)[..., None] / 255.0
+        im[y0:y1, x0:x1] = (cv2.GaussianBlur(roi, (k, k), 0) * mask + roi * (1 - mask)).astype(np.uint8)
+    Image.fromarray(im[:, :, ::-1]).save(dst, "JPEG", quality=90)
+    log(f"  blurred {len(faces)} faces")
+
+
+def prepare_photo(ev, folder):
+    """Meetup event photo (faces blurred) -> ev['photo_local']; falls back to venue photo."""
+    if not ev.get("photo"):
+        return
+    try:
+        r = requests.get(ev["photo"], timeout=60)
+        r.raise_for_status()
+        raw = folder / "meetup_photo_raw.jpg"
+        raw.write_bytes(r.content)
+        blur_faces(raw, folder / "meetup_photo.jpg")
+        raw.unlink()
+        ev["photo_local"] = str((folder / "meetup_photo.jpg").relative_to(ROOT))
+    except Exception as e:
+        log(f"  Meetup photo not usable ({e}), using venue photo")
+
+
 def venue_info(ev):
     hay = f"{ev['venue']} {ev['address']}".lower()
     for key, name, photo, fx in VENUES:
         if key in hay:
             addr = ev["address"] or (ev["venue"] if ev["venue"].lower() != name.lower() else "")
-            return name, addr, photo, fx
-    return ev["venue"], ev["address"], DEFAULT_PHOTO, 0.92
+            return name, short_address(addr), photo, fx
+    return short_venue(ev["venue"]), short_address(ev["address"]), DEFAULT_PHOTO, 0.92
 
 
 def title_lines(ev):
@@ -224,12 +297,24 @@ def title_lines(ev):
     return "LANGUAGE", "MEETUP"
 
 
+GENERIC_WORDS = ("meetup", "practi", "üben", "intercambio", "stammtisch", "sprachaustausch", "language exchange")
+
+
+def clean_title(t):
+    t = re.sub(r"[^\w\s&'’.,!?¡¿-]", "", t.split("|")[0]).strip(" -–")
+    return re.sub(r"\s+", " ", t)
+
+
 def subtitle(ev):
-    """Text in brackets of the Meetup title, e.g. '(Christmas Edition)' -> 'CHRISTMAS EDITION'."""
+    """Bracket text of the Meetup title ('(Christmas Edition)'), or the title itself
+    when it names a special event ('Cena mexicana | ...')."""
     for t in ev["titles"]:
         m = re.search(r"\(+([^()]+?)\)+", t)
         if m:
             return m.group(1).strip().upper()
+    t = clean_title(ev["titles"][0])
+    if t and not any(w in t.lower() for w in GENERIC_WORDS):
+        return t.upper()
     return ""
 
 
@@ -244,6 +329,8 @@ def fit(d, text, path, size, max_w):
 def render(ev, path, W, H, k, top):
     """Full-bleed photo, dark overlay, left-aligned text block (k = scale)."""
     name, addr, photo, fx = venue_info(ev)
+    if ev.get("photo_local"):
+        photo, fx = ev["photo_local"], 0.5
     img = cover(ImageOps.exif_transpose(Image.open(ROOT / photo)).convert("RGB"), W, H, fx)
     shade = Image.new("L", (1, H))
     for y in range(H):  # darker where the text sits, lighter at the bottom
@@ -319,7 +406,8 @@ def caption(ev):
     day = f"{DAYS[dt.weekday()].capitalize()}, {dt.day} {MONTHS_LONG[dt.month - 1]}"
     head = "🎉 Language Exchange Party" if is_party(ev) else "🗣️ " + " ".join(title_lines(ev)).title() + (f" – {subtitle(ev).title()}" if subtitle(ev) else "")
     name, addr, _, _ = venue_info(ev)
-    place = ", ".join(x for x in (name, addr, ev["city"] or "Stuttgart") if x)
+    city = ev["city"] or "Stuttgart"
+    place = ", ".join(x for x in (name, addr, "" if city.lower() in addr.lower() else city) if x)
     fee = "" if ev["paid"] else "💸 Free entry · all levels welcome\n"
     return (f"{head}\n\n📅 {day} · from {dt:%H:%M}\n📍 {place}\n{fee}\n"
             f"{lang_line(ev)}\n\n"
@@ -444,6 +532,7 @@ def main():
                 continue
             folder = POSTS / key
             folder.mkdir(parents=True, exist_ok=True)
+            prepare_photo(ev, folder)
             files = [folder / "story.jpg", folder / "feed.jpg"]
             render_story(ev, files[0])
             render_feed(ev, files[1])
