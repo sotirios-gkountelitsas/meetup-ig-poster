@@ -416,7 +416,17 @@ def caption(ev):
 
 # -------------------------------------------------------------- telegram ----
 def tg(method, **kw):
-    r = requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/{method}", timeout=60, **kw)
+    for attempt in range(3):
+        try:
+            r = requests.post(f"https://api.telegram.org/bot{TG_TOKEN}/{method}", timeout=60, **kw)
+            break
+        except requests.RequestException as e:
+            log(f"Telegram {method}: {e} (attempt {attempt + 1}/3)")
+            for v in (kw.get("files") or {}).values():
+                v.seek(0)
+            time.sleep(5)
+    else:
+        return {}
     if not r.ok:
         log(f"Telegram {method} failed: {r.text}")
     return r.json() if r.ok else {}
