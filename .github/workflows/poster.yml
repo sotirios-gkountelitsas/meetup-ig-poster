@@ -1,12 +1,16 @@
 name: Meetup → Instagram
 
+# GitHub's cron is unreliable (runs get dropped), so the job loops itself:
+# it checks every 5 minutes for ~5h45m, then starts the next run.
+# The cron entry only restarts the chain if it ever breaks.
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"   # every 15 min
+    - cron: "13 */2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: poster
@@ -15,6 +19,7 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -22,17 +27,29 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements.txt
-      - run: python poster.py
+      - name: Poll every 5 minutes
         env:
           MEETUP_PRIVATE_KEY: ${{ secrets.MEETUP_PRIVATE_KEY }}
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-      - name: Save state + images
-        if: always()
         run: |
           git config user.name "poster-bot"
           git config user.email "poster-bot@users.noreply.github.com"
-          git add state.json
-          [ -d posts ] && git add posts || true
-          git diff --cached --quiet || (git commit -m "poster: update state" && git push)
+          end=$((SECONDS + 345*60))
+          while [ $SECONDS -lt $end ]; do
+            git pull -q --rebase || true
+            python poster.py || echo "poster.py failed, retrying in 5 min"
+            git add state.json
+            [ -d posts ] && git add posts || true
+            if ! git diff --cached --quiet; then
+              git commit -q -m "poster: update state"
+              git pull -q --rebase && git push -q || echo "push failed, retrying next round"
+            fi
+            sleep 300
+          done
+      - name: Start next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run poster.yml --ref main -R ${{ github.repository }}
