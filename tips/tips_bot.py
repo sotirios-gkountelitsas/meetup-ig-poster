@@ -20,6 +20,8 @@ TG_TOKEN = os.environ.get("TIPS_BOT_TOKEN", "")
 TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID") or "1562355617"
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
 IG_USER_ID = os.environ.get("IG_USER_ID") or "17841423735641286"
+TG_GROUP_ID = os.environ.get("TG_GROUP_ID", "")  # Telegram community group; gets the IG link every GROUP_DAYS
+GROUP_DAYS = float(os.environ.get("TIPS_GROUP_DAYS") or "14")  # 14 days -> about 2 tips per month
 FB_PAGE_ID = os.environ.get("FB_PAGE_ID", "")
 FB_PAGE_TOKEN = os.environ.get("FB_PAGE_TOKEN", "")
 FB_LINK = os.environ.get("FB_LINK", "")  # on Facebook, replaces "Link in bio." in the caption
@@ -64,8 +66,10 @@ def tg_read_decisions(state):
         state["tg_offset"] = max(state["tg_offset"], u["update_id"])
         cq = u.get("callback_query")
         if not cq or ":" not in cq.get("data", ""):
-            if u.get("message"):
-                log("chat id:", u["message"]["chat"]["id"])
+            for key in ("message", "my_chat_member"):
+                if u.get(key):
+                    c = u[key]["chat"]
+                    log("chat id:", c["id"], c.get("type"), c.get("title", ""))
             continue
         action, slug = cq["data"].split(":", 1)
         tip = state["tips"].get(slug)
@@ -138,6 +142,34 @@ def fb_publish_album(image_urls, caption):
     return fb_post(f"{FB_PAGE_ID}/feed", message=fb_caption(caption), **media)
 
 
+def ig_permalink(media_id):
+    try:
+        r = requests.get(f"{ig_base()}/{media_id}", params={"fields": "permalink", "access_token": IG_TOKEN},
+                         timeout=30).json()
+        return r.get("permalink", "")
+    except Exception as e:
+        log("permalink failed", e)
+        return ""
+
+
+def share_to_group(state, slug, tip, hook_slide):
+    """Post slide 1 + the Instagram link in the community group, at most every GROUP_DAYS."""
+    if not TG_GROUP_ID or not tip.get("ig_link"):
+        return
+    last = state.get("group_shared_at")
+    if last and (now() - datetime.fromisoformat(last)).total_seconds() < GROUP_DAYS * 86400:
+        return
+    t = json.loads((ROOT / slug / "tip.json").read_text(encoding="utf-8"))
+    hook = " ".join(h["text"] for h in t["hook"])
+    text = f"🗣 Language tip #{t['number']}: {hook}\n\nSwipe through the tip on Instagram 👇\n{tip['ig_link']}"
+    with open(hook_slide, "rb") as f:
+        res = tg("sendPhoto", data={"chat_id": TG_GROUP_ID, "caption": text}, files={"photo": f})
+    if res.get("ok"):
+        state["group_shared_at"] = now().isoformat()
+        tip["group_shared"] = 1
+        log("shared to group", slug)
+
+
 def raw_url(path):
     rel = path.resolve().relative_to(ROOT.parent).as_posix()
     return f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{rel}"
@@ -172,7 +204,10 @@ def main():
                 tip["status"] = "posted"
                 tip["posted_at"] = now().isoformat()
                 tip.pop("error", None)
-                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"📸 Posted on Instagram: {slug}"})
+                tip["ig_link"] = ig_permalink(tip["ig_id"])
+                tg("sendMessage", json={"chat_id": TG_CHAT, "disable_web_page_preview": True,
+                                        "text": f"📸 Posted on Instagram: {slug}\n{tip['ig_link']}\n\n"
+                                                "Forward this link to WhatsApp if you like."})
             except Exception as e:
                 log("publish failed", slug, e)
                 tip["error"] = str(e)[:500]
@@ -188,6 +223,10 @@ def main():
                     tip["fb_error"] = str(e)[:500]
                     tg("sendMessage", json={"chat_id": TG_CHAT,
                                             "text": f"⚠️ Instagram OK, but Facebook failed for {slug}:\n{str(e)[:500]}"})
+            try:
+                share_to_group(state, slug, tip, slides[0])
+            except Exception as e:
+                log("group share failed", slug, e)
 
         # send the next tip
         if any(t["status"] in ("pending", "approved") for t in state["tips"].values()):
