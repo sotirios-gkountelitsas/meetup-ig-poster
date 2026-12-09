@@ -228,10 +228,19 @@ def main():
                     tip["fb_error"] = str(e)[:500]
                     tg("sendMessage", json={"chat_id": TG_CHAT,
                                             "text": f"⚠️ Instagram OK, but Facebook failed for {slug}:\n{str(e)[:500]}"})
-            try:
-                share_to_group(state, slug, tip, slides[0])
-            except Exception as e:
-                log("group share failed", slug, e)
+
+        # share the newest posted tip in the community group (at most every GROUP_DAYS)
+        posted = [(t["posted_at"], s) for s, t in state["tips"].items() if t.get("status") == "posted" and t.get("posted_at")]
+        if posted:
+            slug = max(posted)[1]
+            tip = state["tips"][slug]
+            if not tip.get("group_shared"):
+                try:
+                    if not tip.get("ig_link") and tip.get("ig_id"):
+                        tip["ig_link"] = ig_permalink(tip["ig_id"])
+                    share_to_group(state, slug, tip, sorted((ROOT / slug / "slides").glob("*.png"))[0])
+                except Exception as e:
+                    log("group share failed", slug, e)
 
         # send the next tip
         if any(t["status"] in ("pending", "approved") for t in state["tips"].values()):
