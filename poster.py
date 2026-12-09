@@ -67,6 +67,7 @@ MEETUP_PRIVATE_KEY = os.environ.get("MEETUP_PRIVATE_KEY", "")
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
 TG_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID") or "1562355617"
+LISTEN_SECONDS = int(os.environ.get("LISTEN_SECONDS", "0"))  # workflow sets ~280
 
 ROOT = Path(__file__).parent
 STATE_FILE = ROOT / "state.json"
@@ -495,10 +496,15 @@ def tg_send_for_approval(key, ev, files):
             {"text": "❌ Skip", "callback_data": f"no:{key}"}]]}})
 
 
-def tg_read_decisions(state):
-    res = tg("getUpdates", json={"offset": state["tg_offset"], "timeout": 0,
+def tg_read_decisions(state, wait=0):
+    """Reads button presses. wait>0 = long polling: returns as soon as a tap arrives."""
+    res = tg("getUpdates", json={"offset": state["tg_offset"], "timeout": wait,
                                  "allowed_updates": ["callback_query", "message"]})
-    for u in res.get("result", []):
+    updates = res.get("result", [])
+    if updates:
+        log(f"Telegram: {len(updates)} update(s)")
+    decided = 0
+    for u in updates:
         state["tg_offset"] = u["update_id"] + 1
         if not TG_CHAT and "message" in u:
             log(f"Telegram chat id: {u['message']['chat']['id']}  <- put this into TELEGRAM_CHAT_ID")
@@ -519,6 +525,8 @@ def tg_read_decisions(state):
                                 "text": ("✅ Approved – posting to Instagram now…" if action == "ok"
                                          else "❌ Skipped – this event will NOT be posted on Instagram.")})
         log(f"{key}: {ev['status']}")
+        decided += 1
+    return decided
 
 
 # ------------------------------------------------------------- instagram ----
@@ -580,6 +588,50 @@ def setup_check():
 
 
 # ------------------------------------------------------------------ main ----
+def push_now(msg):
+    """Commit + push state/images immediately (only inside GitHub Actions)."""
+    if not os.environ.get("GITHUB_ACTIONS"):
+        return
+    import subprocess
+    sh = lambda *c: subprocess.run(c, cwd=ROOT, capture_output=True, text=True)
+    sh("git", "add", "state.json", "posts")
+    if sh("git", "diff", "--cached", "--quiet").returncode:
+        sh("git", "commit", "-q", "-m", msg)
+        sh("git", "pull", "-q", "--rebase")
+        r = sh("git", "push", "-q")
+        log("pushed" if r.returncode == 0 else f"push failed: {r.stderr.strip()}")
+
+
+def publish_approved(state, skip=()):
+    """Publishes approved events. Events created in this run wait until their images are pushed."""
+    now = datetime.now(timezone.utc)
+    for key, ev in state["events"].items():
+        if ev["status"] != "approved" or key in skip:
+            continue
+        if datetime.fromisoformat(ev["dt"]) <= now:
+            ev["status"] = "expired"
+            continue
+        try:
+            links = ev.setdefault("links", {})
+            for rel in ev["files"]:
+                if rel in ev["posted"]:
+                    continue
+                story = rel.endswith("story.jpg")
+                links[rel] = ig_publish(raw_url(rel), story, None if story else ev["caption"])
+                ev["posted"].append(rel)
+            ev["status"] = "posted"
+            lines = [f"✅ Successfully posted on Instagram: {ev['titles'][0]}"]
+            for rel in ev["files"]:
+                kind = "Story" if rel.endswith("story.jpg") else "Feed post"
+                lines.append(f"• {kind}: {links.get(rel) or 'live'}")
+            tg("sendMessage", json={"chat_id": TG_CHAT, "text": "\n".join(lines),
+                                    "disable_web_page_preview": True})
+            log(f"{key}: posted")
+        except Exception as e:  # keep state, retry next run
+            log(f"{key}: {e}")
+            tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ NOT posted – Instagram error for {ev['titles'][0]}. I'll retry automatically.\n\n{e}"[:4000]})
+
+
 def main():
     state = json.loads(STATE_FILE.read_text())
     try:
@@ -593,6 +645,7 @@ def main():
         # 1) new events -> images -> Telegram
         merged = merge_events(fetch_events())
         seen = set(state["seen_ids"])
+        new_keys = set()
         for key, ev in sorted(merged.items()):
             if key in state["events"] or seen & set(ev["ids"]):
                 continue
@@ -608,35 +661,25 @@ def main():
                 "files": [str(p.relative_to(ROOT)) for p in files], "posted": []}
             state["seen_ids"].extend(ev["ids"])
             tg_send_for_approval(key, ev, files)
+            new_keys.add(key)
             log(f"{key}: sent for approval")
 
-        # 2) approved -> Instagram (images were pushed by an earlier run)
-        now = datetime.now(timezone.utc)
-        for key, ev in state["events"].items():
-            if ev["status"] != "approved":
-                continue
-            if datetime.fromisoformat(ev["dt"]) <= now:
-                ev["status"] = "expired"
-                continue
-            try:
-                links = ev.setdefault("links", {})
-                for rel in ev["files"]:
-                    if rel in ev["posted"]:
-                        continue
-                    story = rel.endswith("story.jpg")
-                    links[rel] = ig_publish(raw_url(rel), story, None if story else ev["caption"])
-                    ev["posted"].append(rel)
-                ev["status"] = "posted"
-                lines = [f"✅ Successfully posted on Instagram: {ev['titles'][0]}"]
-                for rel in ev["files"]:
-                    kind = "Story" if rel.endswith("story.jpg") else "Feed post"
-                    lines.append(f"• {kind}: {links.get(rel) or 'live'}")
-                tg("sendMessage", json={"chat_id": TG_CHAT, "text": "\n".join(lines),
-                                        "disable_web_page_preview": True})
-                log(f"{key}: posted")
-            except Exception as e:  # keep state, retry next run
-                log(f"{key}: {e}")
-                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ NOT posted – Instagram error for {ev['titles'][0]}. I'll retry in 5 min.\n\n{e}"[:4000]})
+        STATE_FILE.write_text(json.dumps(state, indent=2, ensure_ascii=False))
+        if new_keys:
+            push_now("poster: new event images")  # so Instagram can fetch them right away
+            new_keys = set() if os.environ.get("GITHUB_ACTIONS") else new_keys
+
+        # 2) approved -> Instagram (incl. retries of earlier failures, once per Meetup check)
+        publish_approved(state, skip=new_keys)
+        STATE_FILE.write_text(json.dumps(state, indent=2, ensure_ascii=False))
+
+        # 3) listen for taps until the next Meetup check -> react within seconds
+        end = time.time() + LISTEN_SECONDS
+        while TG_TOKEN and time.time() < end - 5:
+            if tg_read_decisions(state, wait=int(min(50, end - time.time()))):
+                publish_approved(state, skip=new_keys)
+                STATE_FILE.write_text(json.dumps(state, indent=2, ensure_ascii=False))
+                push_now("poster: update state")
     finally:
         STATE_FILE.write_text(json.dumps(state, indent=2, ensure_ascii=False))
 
