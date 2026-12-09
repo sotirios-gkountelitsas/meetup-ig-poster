@@ -29,6 +29,7 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           TG_GROUP_ID: ${{ vars.TG_GROUP_ID }}
+          TG_GROUP_TOPIC_ID: ${{ vars.TG_GROUP_TOPIC_ID }}
           TIPS_GROUP_DAYS: ${{ vars.TIPS_GROUP_DAYS }}
           FB_PAGE_ID: ${{ secrets.FB_PAGE_ID }}
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
