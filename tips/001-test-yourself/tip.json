@@ -1,0 +1,48 @@
+{
+  "number": 1,
+  "title": "Test yourself, don't reread",
+  "hook": [
+    {
+      "text": "Stop reading"
+    },
+    {
+      "text": "your words again."
+    },
+    {
+      "text": "Test yourself!",
+      "accent": true
+    }
+  ],
+  "hook_sub": "One small change. You remember twice as many words.",
+  "research": {
+    "title": "What research says",
+    "intro": "Students learned 40 new words. After one week, how many words did they remember?",
+    "stats": [
+      {
+        "value": "80%",
+        "label": "Group 1 kept testing themselves on all the words."
+      },
+      {
+        "value": "36%",
+        "label": "Group 2 stopped testing a word once they knew it."
+      }
+    ],
+    "text": "So keep testing your words, even the ones you already know.",
+    "source": "Karpicke & Roediger (2008), Science"
+  },
+  "steps": [
+    "Cover the translation. Say the word.",
+    "You know it? Test it again anyway.",
+    "Test again tomorrow. Then in a few days."
+  ],
+  "prompt_title": "Let AI test you",
+  "prompt_short": [
+    "Test me on these words: [your words]",
+    "Say the word in [English]. I answer in [German].",
+    "Ask again the ones I get wrong."
+  ],
+  "prompt_full": "Test me on these words: [paste your words].\nSay each word in [English]. I answer in [German]. Use a random order.\nIf I'm wrong, tell me the answer and ask the word again later.\nStop when I get every word right two times.",
+  "cta_a": "Test at home.",
+  "cta_b": "Use it at our meetup.",
+  "caption_intro": "Do you learn new words by reading them again and again? There is a better way 👇\n\nIn a study, students learned 40 new words. One group kept testing themselves on all the words. After one week, they remembered 80%. The other group stopped testing a word once they knew it. They remembered only 36%. 🤯"
+}
