@@ -17,7 +17,7 @@
       ]
     },
     "20261211-1900-el-mero-mexicano-original-mexi": {
-      "status": "pending",
+      "status": "posted",
       "dt": "2026-12-11T19:00:00+01:00",
       "titles": [
         "🌮 Cena mexicana | Mexikanisches Abendessen"
@@ -27,12 +27,19 @@
         "posts/20261211-1900-el-mero-mexicano-original-mexi/story.jpg",
         "posts/20261211-1900-el-mero-mexicano-original-mexi/feed.jpg"
       ],
-      "posted": []
+      "posted": [
+        "posts/20261211-1900-el-mero-mexicano-original-mexi/story.jpg",
+        "posts/20261211-1900-el-mero-mexicano-original-mexi/feed.jpg"
+      ],
+      "links": {
+        "posts/20261211-1900-el-mero-mexicano-original-mexi/story.jpg": "https://www.instagram.com/stories/stuttgart.languageexchange/4048442174102590375",
+        "posts/20261211-1900-el-mero-mexicano-original-mexi/feed.jpg": "https://www.instagram.com/p/Dgu9NCKmCty/"
+      }
     }
   },
   "seen_ids": [
     "317727741",
     "317761830"
   ],
-  "tg_offset": 844640502
+  "tg_offset": 844640505
 }
