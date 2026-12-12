@@ -1,9 +1,14 @@
 {
-  "tg_offset": 230012304,
+  "tg_offset": 230012305,
   "tips": {
     "002-hints-not-answers": {
-      "status": "pending",
-      "sent_at": "2026-12-12T12:02:40.294291+00:00"
+      "status": "posted",
+      "sent_at": "2026-12-12T12:02:40.294291+00:00",
+      "ig_id": "18121917262800184",
+      "posted_at": "2026-12-12T12:06:37.955330+00:00",
+      "ig_link": "https://www.instagram.com/p/Dg2Q9g4DQyC/",
+      "fb_id": "101713399198515_1190204833756450",
+      "group_shared": 1
     },
     "003-space-it-out": {
       "status": "new"
@@ -22,5 +27,5 @@
     }
   },
   "empty_warned": false,
-  "group_shared_at": "2026-12-09T12:21:40.305080+00:00"
+  "group_shared_at": "2026-12-12T12:06:51.697090+00:00"
 }
