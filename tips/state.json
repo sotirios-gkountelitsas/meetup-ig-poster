@@ -2,7 +2,8 @@
   "tg_offset": 230012304,
   "tips": {
     "002-hints-not-answers": {
-      "status": "new"
+      "status": "pending",
+      "sent_at": "2026-12-12T12:02:40.294291+00:00"
     },
     "003-space-it-out": {
       "status": "new"
