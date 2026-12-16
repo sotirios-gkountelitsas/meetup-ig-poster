@@ -1,5 +1,5 @@
 {
-  "tg_offset": 230012306,
+  "tg_offset": 230012311,
   "tips": {
     "002-hints-not-answers": {
       "status": "posted",
@@ -11,8 +11,13 @@
       "group_shared": 1
     },
     "003-space-it-out": {
-      "status": "pending",
-      "sent_at": "2026-12-16T02:53:58.008026+00:00"
+      "status": "posted",
+      "sent_at": "2026-12-16T02:53:58.008026+00:00",
+      "ig_id": "18461383462192660",
+      "posted_at": "2026-12-16T11:04:39.211908+00:00",
+      "ig_link": "https://www.instagram.com/p/DhAdCkOjA3p/",
+      "fb_id": "101713399198515_1194597459983854",
+      "group_shared": 1
     },
     "004-living-here-is-not-enough": {
       "status": "new"
@@ -28,5 +33,5 @@
     }
   },
   "empty_warned": false,
-  "group_shared_at": "2026-12-12T12:06:51.697090+00:00"
+  "group_shared_at": "2026-12-16T11:04:49.712928+00:00"
 }
