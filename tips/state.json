@@ -1,5 +1,5 @@
 {
-  "tg_offset": 230012305,
+  "tg_offset": 230012306,
   "tips": {
     "002-hints-not-answers": {
       "status": "posted",
@@ -11,7 +11,8 @@
       "group_shared": 1
     },
     "003-space-it-out": {
-      "status": "new"
+      "status": "pending",
+      "sent_at": "2026-12-16T02:53:58.008026+00:00"
     },
     "004-living-here-is-not-enough": {
       "status": "new"
