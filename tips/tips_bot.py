@@ -62,7 +62,15 @@ def tg_send_tip(slug, slides, caption):
 
 
 def tg_read_decisions(state):
-    res = tg("getUpdates", params={"offset": state["tg_offset"] + 1, "timeout": 0})
+    info = tg("getWebhookInfo").get("result", {})
+    log("telegram status: webhook=%r pending=%s allowed=%s last_error=%r" % (
+        info.get("url"), info.get("pending_update_count"), info.get("allowed_updates"),
+        info.get("last_error_message")))
+    if info.get("url"):  # a webhook blocks getUpdates; remove it so taps reach this bot
+        tg("deleteWebhook", json={"drop_pending_updates": False})
+    res = tg("getUpdates", json={"offset": state["tg_offset"] + 1, "timeout": 0,
+                                 "allowed_updates": ["callback_query", "message", "my_chat_member"]})
+    log("telegram: %d update(s)" % len(res.get("result", [])))
     for u in res.get("result", []):
         state["tg_offset"] = max(state["tg_offset"], u["update_id"])
         cq = u.get("callback_query")
