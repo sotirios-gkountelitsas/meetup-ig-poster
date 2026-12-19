@@ -26,7 +26,8 @@
       "posted_at": "2026-12-19T16:23:03.967349+00:00",
       "ig_link": "https://www.instagram.com/p/DhIv3bwG0MD/",
       "error": "('Connection aborted.', ConnectionResetError(104, 'Connection reset by peer'))",
-      "group_shared": 1
+      "group_shared": 1,
+      "fb_id": "101713399198515_1198006032976330"
     },
     "001-test-yourself": {
       "status": "posted",
