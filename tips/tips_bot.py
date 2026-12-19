@@ -68,11 +68,16 @@ def tg_read_decisions(state):
         info.get("last_error_message")))
     if info.get("url"):  # a webhook blocks getUpdates; remove it so taps reach this bot
         tg("deleteWebhook", json={"drop_pending_updates": False})
-    res = tg("getUpdates", json={"offset": state["tg_offset"] + 1, "timeout": 0,
+    # No stored offset: Telegram may restart update ids at a random (lower) number, and an
+    # offset above them silently deletes the taps. Read everything unconfirmed, then confirm.
+    res = tg("getUpdates", json={"timeout": 0,
                                  "allowed_updates": ["callback_query", "message", "my_chat_member"]})
-    log("telegram: %d update(s)" % len(res.get("result", [])))
-    for u in res.get("result", []):
-        state["tg_offset"] = max(state["tg_offset"], u["update_id"])
+    updates = res.get("result", [])
+    log("telegram: %d update(s)%s" % (len(updates), " ids %s" % [u["update_id"] for u in updates] if updates else ""))
+    if updates:
+        last = max(u["update_id"] for u in updates)
+        state["tg_offset"] = last
+    for u in updates:
         cq = u.get("callback_query")
         if not cq or ":" not in cq.get("data", ""):
             for key in ("message", "my_chat_member"):
@@ -92,6 +97,8 @@ def tg_read_decisions(state):
         tg("sendMessage", json={"chat_id": TG_CHAT, "reply_to_message_id": cq["message"]["message_id"],
                                 "text": "✅ Approved. Posting within 15 min." if action == "ok" else "❌ Skipped."})
         log(slug, tip["status"])
+    if updates:  # confirm, so the same taps are not read again
+        tg("getUpdates", json={"offset": state["tg_offset"] + 1, "timeout": 0})
 
 
 # -------------------------------------------------------------- instagram ----
