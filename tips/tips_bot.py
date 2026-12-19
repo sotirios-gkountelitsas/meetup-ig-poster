@@ -224,16 +224,26 @@ def main():
                 tip["status"] = "posted"
                 tip["posted_at"] = now().isoformat()
                 tip.pop("error", None)
-                tip["ig_link"] = ig_permalink(tip["ig_id"])
-                tg("sendMessage", json={"chat_id": TG_CHAT, "disable_web_page_preview": True,
-                                        "text": f"📸 Posted on Instagram: {slug}\n{tip['ig_link']}\n\n"
-                                                "Forward this link to WhatsApp if you like."})
             except Exception as e:
                 log("publish failed", slug, e)
                 tip["error"] = str(e)[:500]
                 tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ Could not post {slug}:\n{str(e)[:500]}"})
                 continue
-            # Facebook: one attempt after Instagram succeeded; a failure here never blocks Instagram
+            try:  # a notice that fails must never stop Facebook or the group share
+                tip["ig_link"] = ig_permalink(tip["ig_id"])
+                tg("sendMessage", json={"chat_id": TG_CHAT, "disable_web_page_preview": True,
+                                        "text": f"📸 Posted on Instagram: {slug}\n{tip['ig_link']}\n\n"
+                                                "Forward this link to WhatsApp if you like."})
+            except Exception as e:
+                log("instagram notice failed", slug, e)
+
+        # Facebook: one attempt per tip after Instagram succeeded; a failure here never blocks Instagram
+        for slug, tip in state["tips"].items():
+            if tip.get("status") != "posted" or tip.get("fb_id") or tip.get("fb_error"):
+                continue
+            folder = ROOT / slug
+            urls = [raw_url(p) for p in sorted((folder / "slides").glob("*.png"))]
+            caption = (folder / "caption.txt").read_text(encoding="utf-8")
             if FB_PAGE_ID and FB_PAGE_TOKEN:
                 try:
                     tip["fb_id"] = fb_publish_album(urls, caption)
