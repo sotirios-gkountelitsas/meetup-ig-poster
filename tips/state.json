@@ -20,7 +20,8 @@
       "group_shared": 1
     },
     "004-living-here-is-not-enough": {
-      "status": "new"
+      "status": "pending",
+      "sent_at": "2026-12-19T14:43:47.525517+00:00"
     },
     "001-test-yourself": {
       "status": "posted",
