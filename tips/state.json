@@ -39,6 +39,6 @@
       "group_shared": 1
     }
   },
-  "empty_warned": false,
+  "empty_warned": true,
   "group_shared_at": "2026-12-19T16:23:08.257023+00:00"
 }
