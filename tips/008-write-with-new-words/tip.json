@@ -1,0 +1,72 @@
+{
+  "number": 8,
+  "title": "Write with new words",
+  "prompt_by_dm": true,
+  "hook": [
+    {
+      "text": "You read a"
+    },
+    {
+      "text": "new word."
+    },
+    {
+      "text": "The next day"
+    },
+    {
+      "text": "it's gone?"
+    },
+    {
+      "text": "Don't just read it.",
+      "accent": true
+    },
+    {
+      "text": "Write with it.",
+      "accent": true
+    }
+  ],
+  "hook_sub": "Reading feels easier.\nWriting helps you remember more.",
+  "research": {
+    "title": "What research says",
+    "intro": "203 students learned 16 new words:\n8 by reading sentences, 8 by writing them.",
+    "rows": [
+      {
+        "label": "Memory test right after",
+        "text": "Words from their own sentences",
+        "value": "~60%",
+        "unit": "more remembered",
+        "win": true,
+        "accent": ""
+      },
+      {
+        "label": "Memory test one week after",
+        "text": "Words from their own sentences",
+        "value": "~30%",
+        "unit": "more remembered",
+        "win": true,
+        "accent": ""
+      }
+    ],
+    "text": "Writing takes longer.\nBut you remember more.",
+    "source": "Pichette et al. (2012), Applied Linguistics"
+  },
+  "steps": [
+    "Comment PROMPT. We send you the prompt.",
+    "Copy it into ChatGPT. Add 3 words you want to learn.",
+    "Your AI coach asks you questions. You write sentences with your new words. It corrects you."
+  ],
+  "prompt_title": "Your personal writing coach",
+  "prompt_short": [
+    "You are my personal writing coach. I am learning [German]."
+  ],
+  "prompt_blur": [
+    "My level is [A2]. My language is [English]. I want to learn these 3 words: [word 1, word 2, word 3].",
+    "1. First show me what each word means.",
+    "2. Ask me about my life. I must use my words. If I don't use the word, don't go on. Ask me again."
+  ],
+  "tease_a": "Get the full prompt:",
+  "tease_b": "Comment PROMPT",
+  "prompt_full": "You are my personal writing coach. I am learning [German]. My level is [A2]. My language is [English]. I want to learn these 3 words: [word 1, word 2, word 3].\n\n1. First show me each word with its meaning and one example sentence.\n2. Then ask me one easy question about my life. Tell me which word I must use. I write a full sentence.\n3. If I don't use the word or don't write a full sentence, don't go on. Ask me again.\n4. If I make a mistake, show me the right sentence and explain it in one line.\n5. Mix the words until I have used each one in 3 different sentences.\n6. At the end, test me on the same 3 words. Show me only the translation. I must remember the word and write a new sentence with it.\n\nWhen I say \"next\", ask me for 3 new words. Test me on the old words too.",
+  "cta_a": "Your new words\nare ready.",
+  "cta_b": "Use them at our meetup.",
+  "caption_intro": "You read a new word, and the next day it's gone? Don't just read it. Write with it 👇\n\nIn a study, 203 students learned 16 new words: 8 by reading sentences, 8 by writing their own. Then they took a memory test. They remembered about 60% more of the words from their own sentences. A week later, it was still about 30% more.\n\nSo pick 3 new words and write about your own life. Your AI coach asks the questions and corrects you."
+}
