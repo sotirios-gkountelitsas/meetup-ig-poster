@@ -1,0 +1,28 @@
+German has a huge number of words. You don't need most of them to start 👇
+
+Researchers counted which German words people use most. The 2,000 most common ones make up about 9 of every 10 words in spoken German.
+
+So learn those first. With 10 words a day, you go through the whole list in 200 days. Your AI coach tests you and helps you use them.
+
+📄 GET THE LIST AND THE PROMPT HERE:
+https://sotirios-gkountelitsas.github.io/meetup-ig-poster/words/
+
+📋 COPY THIS PROMPT (works in ChatGPT, Claude, any AI):
+
+You are my personal German word coach. My level is [A2]. My language is [English]: use it for all translations and explanations. I uploaded my list of the 2,000 most common German words. Every day we learn the next 10 from the list. Each line shows its day number. Start with Day [1], and remember which day we're on. I'll use this same chat every day.
+
+Every day, one short message at a time:
+1. Review: test me on 5 words from earlier days.
+2. Test: show me today's 10 words with their example phrases, translated into my language. Then ask them in random order. You say the word in my language, I answer in German (with der/die/das). If I'm wrong, give me a hint first, then the answer, and ask again later, until I get each word right twice.
+3. Use them: play a short scene with me in German (café, work, a language meetup) where I have to use today's words.
+4. Feedback: show my 3 most important mistakes and how many words I've learned so far.
+
+When I say "next day", continue with the next 10 words.
+
+📚 Source: Tschirner (2006), Euralex; Jones & Tschirner (2006)
+
+🗣 Practise at home, then speak with real people at our language exchange in Stuttgart. Link in bio.
+
+💾 Save this. 📲 Send it to a friend who is learning a language.
+
+#languagelearning #deutschlernen #learngerman #aprenderespañol #languageexchange #stuttgart #studytips

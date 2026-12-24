@@ -40,8 +40,21 @@
       "fb_id": "101713399198515_1186885377421729",
       "ig_link": "https://www.instagram.com/p/DguetApjQe3/",
       "group_shared": 1
+    },
+    "005-common-words-first": {
+      "status": "pending",
+      "sent_at": "2026-12-24T14:39:07.926302+00:00"
+    },
+    "006-easy-reading": {
+      "status": "new"
+    },
+    "007-mix-the-tenses": {
+      "status": "new"
+    },
+    "008-write-with-new-words": {
+      "status": "new"
     }
   },
-  "empty_warned": true,
+  "empty_warned": false,
   "group_shared_at": "2026-12-19T16:23:08.257023+00:00"
 }
