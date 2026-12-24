@@ -1,12 +1,15 @@
 name: Language tips → Instagram + Facebook
 
+# GitHub's cron is unreliable, so the job loops itself: it checks every ~90 seconds
+# for ~5h45m, then starts the next run. The cron entry only restarts a broken chain.
 on:
   schedule:
-    - cron: "7,22,37,52 * * * *"   # every 15 minutes
+    - cron: "37 */2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: tips
@@ -15,14 +18,14 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install pillow requests
-      - name: Run tips bot
-        working-directory: tips
+      - name: Check comments and Telegram every ~90 seconds
         env:
           TIPS_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN_LANGUAGE_TIPS }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
@@ -35,13 +38,24 @@ jobs:
           FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
           FB_LINK: ${{ vars.FB_LINK }}
           TIPS_MIN_DAYS: ${{ vars.TIPS_MIN_DAYS }}
-        run: python tips_bot.py
-      - name: Save state and slides
         run: |
           git config user.name "tips-bot"
           git config user.email "tips-bot@users.noreply.github.com"
-          git add tips
-          if ! git diff --cached --quiet; then
-            git commit -m "tips: update state/slides"
-            for i in 1 2 3; do git pull --rebase -q && git push -q && break; sleep 5; done
-          fi
+          end=$((SECONDS + 345*60))
+          while [ $SECONDS -lt $end ]; do
+            git pull -q --rebase || git rebase --abort || true
+            (cd tips && timeout 600 python tips_bot.py) || echo "tips_bot.py failed, retrying"
+            git add tips
+            if ! git diff --cached --quiet; then
+              git commit -q -m "tips: update state/slides"
+            fi
+            if [ -n "$(git log origin/main..HEAD --oneline)" ]; then
+              for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done
+            fi
+            sleep 90
+          done
+      - name: Start next run
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run tips.yml --ref main -R ${{ github.repository }}
