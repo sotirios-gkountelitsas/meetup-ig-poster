@@ -1,13 +1,13 @@
 """Language tips: send the next tip to Telegram, publish it on Instagram (and Facebook) after ✅.
 
-Runs every 15 minutes (GitHub Actions). Each run:
+The GitHub workflow starts this script every ~90 seconds. Each run:
   1. reads your ✅ / ❌ taps from Telegram
   2. publishes approved tips as an Instagram carousel and, if FB_PAGE_ID/FB_PAGE_TOKEN are set,
      as a multi-photo post on the Facebook page
   3. if no tip is waiting and the last one was sent >= MIN_DAYS ago, sends the next tip
 """
 import json, os, sys, time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 import requests
 from render import render
@@ -96,7 +96,7 @@ def tg_read_decisions(state):
         tg("editMessageReplyMarkup", json={"chat_id": TG_CHAT, "message_id": cq["message"]["message_id"],
                                            "reply_markup": {"inline_keyboard": []}})
         tg("sendMessage", json={"chat_id": TG_CHAT, "reply_to_message_id": cq["message"]["message_id"],
-                                "text": "✅ Approved. Posting within 15 min." if action == "ok" else "❌ Skipped."})
+                                "text": "✅ Approved. Posting in a few minutes." if action == "ok" else "❌ Skipped."})
         log(slug, tip["status"])
     if updates:  # confirm, so the same taps are not read again
         tg("getUpdates", json={"offset": state["tg_offset"] + 1, "timeout": 0})
@@ -208,6 +208,7 @@ def handle_prompt_comments(state):
     """Comment PROMPT on a tip post -> the full prompt by DM (Instagram private reply, max 7 days)."""
     if not IG_DM_TOKEN:
         return
+    errors = []
     for slug, st in state["tips"].items():
         if st.get("status") != "posted" or not st.get("ig_id") or not st.get("posted_at"):
             continue
@@ -217,6 +218,7 @@ def handle_prompt_comments(state):
         if not (tip.get("prompt_by_dm") or tip.get("dm_test")):
             continue
         done = set(st.get("dm_done", []))
+        fails = st.setdefault("dm_fails", {})  # comment id -> [tries, time of last try]
         url = f"{dm_base()}/{st['ig_id']}/comments"
         params = {"fields": "id,text,username", "limit": 50, "access_token": IG_DM_TOKEN}
         while url:
@@ -227,11 +229,17 @@ def handle_prompt_comments(state):
             for c in r.get("data", []):
                 if c["id"] in done or "prompt" not in (c.get("text") or "").lower():
                     continue
+                tries, last = fails.get(c["id"], [0, None])
+                if tries >= 3 or (last and (now() - datetime.fromisoformat(last)).total_seconds() < 600):
+                    continue
                 res = requests.post(f"{dm_base()}/{IG_USER_ID}/messages", params={"access_token": IG_DM_TOKEN},
                                     json={"recipient": {"comment_id": c["id"]},
                                           "message": {"text": prompt_dm_text(tip)}}, timeout=30).json()
                 if "error" in res:
-                    raise RuntimeError(f"send DM: {res['error'].get('message')} (code {res['error'].get('code')}/{res['error'].get('error_subcode')})")
+                    fails[c["id"]] = [tries + 1, now().isoformat()]
+                    errors.append(f"{slug}: {res['error'].get('message')} (code {res['error'].get('code')}/{res['error'].get('error_subcode')})")
+                    continue
+                fails.pop(c["id"], None)
                 try:
                     requests.post(f"{dm_base()}/{c['id']}/replies", params={"access_token": IG_DM_TOKEN}, data={"message": "Sent you a DM 📩"}, timeout=30)
                 except Exception as e:
@@ -240,6 +248,10 @@ def handle_prompt_comments(state):
                 st["dm_done"] = sorted(done)
                 log("prompt DM sent", slug)
             url, params = r.get("paging", {}).get("next"), None
+        if not fails:
+            st.pop("dm_fails", None)
+    if errors:
+        raise RuntimeError("; ".join(errors))
 
 
 def raw_url(path):
@@ -265,7 +277,7 @@ def main():
 
         # publish approved tips
         for slug, tip in state["tips"].items():
-            if tip["status"] != "approved":
+            if tip["status"] != "approved" or (tip.get("retry_after") and now() < datetime.fromisoformat(tip["retry_after"])):
                 continue
             folder = ROOT / slug
             slides = sorted((folder / "slides").glob("*.png"))
@@ -276,8 +288,10 @@ def main():
                 tip["status"] = "posted"
                 tip["posted_at"] = now().isoformat()
                 tip.pop("error", None)
+                tip.pop("retry_after", None)
             except Exception as e:
                 log("publish failed", slug, e)
+                tip["retry_after"] = (now() + timedelta(minutes=30)).isoformat()
                 tip["error"] = str(e)[:500]
                 tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ Could not post {slug}:\n{str(e)[:500]}"})
                 continue
@@ -310,12 +324,12 @@ def main():
         # Comment PROMPT -> full prompt by DM; an error here never blocks the rest
         try:
             handle_prompt_comments(state)
-            state.pop("dm_error_warned", None)
         except Exception as e:
             log("prompt DMs failed", e)
-            if not state.get("dm_error_warned"):
+            warned = state.get("dm_error_warned_at")  # at most one warning per day
+            if not warned or (now() - datetime.fromisoformat(warned)).total_seconds() > 86400:
                 tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ Prompt DMs are not working:\n{str(e)[:500]}"})
-                state["dm_error_warned"] = True
+                state["dm_error_warned_at"] = now().isoformat()
 
         # share the newest posted tip in the community group (at most every GROUP_DAYS)
         posted = [(t["posted_at"], s) for s, t in state["tips"].items() if t.get("status") == "posted" and t.get("posted_at")]
