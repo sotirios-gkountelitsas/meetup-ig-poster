@@ -1,5 +1,5 @@
 {
-  "tg_offset": 230012319,
+  "tg_offset": 230012320,
   "tips": {
     "002-hints-not-answers": {
       "status": "posted",
@@ -42,8 +42,13 @@
       "group_shared": 1
     },
     "005-common-words-first": {
-      "status": "pending",
-      "sent_at": "2026-12-24T14:39:07.926302+00:00"
+      "status": "posted",
+      "sent_at": "2026-12-24T14:39:07.926302+00:00",
+      "ig_id": "18158372242551811",
+      "posted_at": "2026-12-24T14:43:20.143948+00:00",
+      "ig_link": "https://www.instagram.com/p/DhVcbFAGI-5/",
+      "fb_id": "101713399198515_1203326265777640",
+      "group_shared": 1
     },
     "006-easy-reading": {
       "status": "new"
@@ -56,5 +61,5 @@
     }
   },
   "empty_warned": false,
-  "group_shared_at": "2026-12-19T16:23:08.257023+00:00"
+  "group_shared_at": "2026-12-24T14:43:43.249495+00:00"
 }
