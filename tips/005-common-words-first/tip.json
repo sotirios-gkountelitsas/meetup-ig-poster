@@ -1,0 +1,62 @@
+{
+  "number": 5,
+  "title": "Learn the common words first",
+  "hook": [
+    {
+      "text": "Starting a"
+    },
+    {
+      "text": "new language?"
+    },
+    {
+      "text": "Which words",
+      "accent": true
+    },
+    {
+      "text": "to learn first?",
+      "accent": true
+    }
+  ],
+  "hook_sub": "Not all words are\nequally useful.",
+  "research": {
+    "title": "What research says",
+    "intro": "Researchers counted which German words people use most.",
+    "stats": [
+      {
+        "value": "2,000",
+        "label": "most common German words"
+      },
+      {
+        "value": "9 of 10",
+        "label": "words people say are among them."
+      }
+    ],
+    "text": "So learn the common words first. Rare words can wait.",
+    "source": "Tschirner (2006), Euralex; Jones & Tschirner (2006)"
+  },
+  "steps": [
+    "Comment PROMPT. Get our list of 2,000 words and the prompt.",
+    "Upload the list to your AI together with the prompt.",
+    "Learn 10 words a day. Let the AI be your personal coach."
+  ],
+  "prompt_title": "Your personal word coach",
+  "prompt_short": [
+    "You are my personal German word coach. My level is [A2]."
+  ],
+  "prompt_full": "You are my personal German word coach. My level is [A2]. My language is [English]: use it for all translations and explanations. I uploaded my list of the 2,000 most common German words. Every day we learn the next 10 from the list. Each line shows its day number. Start with Day [1], and remember which day we're on. I'll use this same chat every day.\n\nEvery day, one short message at a time:\n1. Review: test me on 5 words from earlier days.\n2. Test: show me today's 10 words with their example phrases, translated into my language. Then ask them in random order. You say the word in my language, I answer in German (with der/die/das). If I'm wrong, give me a hint first, then the answer, and ask again later, until I get each word right twice.\n3. Use them: play a short scene with me in German (café, work, a language meetup) where I have to use today's words.\n4. Feedback: show my 3 most important mistakes and how many words I've learned so far.\n\nWhen I say \"next day\", continue with the next 10 words.",
+  "cta_a": "Learn the common words.",
+  "cta_b": "Use them at our meetup.",
+  "caption_intro": "German has a huge number of words. You don't need most of them to start 👇\n\nResearchers counted which German words people use most. The 2,000 most common ones make up about 9 of every 10 words in spoken German.\n\nSo learn those first. With 10 words a day, you go through the whole list in 200 days. Your AI coach tests you and helps you use them.",
+  "prompt_by_dm": true,
+  "dm_cue": "Comment PROMPT: get the list + prompt",
+  "prompt_tease": true,
+  "tease_a": "Get the list + the full prompt:",
+  "tease_b": "Comment PROMPT",
+  "prompt_blur": [
+    "My language is [English]. I uploaded my list of the 2,000 most common German words.",
+    "Every day we learn the next 10 words from the list.",
+    "1. Review: test me on 5 words from earlier days. 2. Test: show me the words of today."
+  ],
+  "dm_link": "https://sotirios-gkountelitsas.github.io/meetup-ig-poster/words/",
+  "dm_text": "Hi! 👋 Here is your list of the 2,000 most common German words and the coach prompt from Language Tip #5:\n\n{link}\n\n1. Download the list (PDF).\n2. Copy the prompt.\n3. Put both into ChatGPT, Claude or any AI app and start with day 1.\n\nThen come and use your new words with real people at our language exchange in Stuttgart! 🗣"
+}
