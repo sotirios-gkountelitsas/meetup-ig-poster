@@ -1,0 +1,63 @@
+{
+  "number": 7,
+  "title": "Mix the tenses",
+  "prompt_by_dm": true,
+  "hook": [
+    {
+      "text": "Learning"
+    },
+    {
+      "text": "tenses?"
+    },
+    {
+      "text": "Don't do one",
+      "accent": true
+    },
+    {
+      "text": "tense at a time.",
+      "accent": true
+    }
+  ],
+  "hook_sub": "It feels easier.\nBut you remember less.",
+  "research": {
+    "title": "What research says",
+    "intro": "Two groups learned the same two Spanish tenses. Later, they took the same verb test.",
+    "rows": [
+      {
+        "label": "Group 1",
+        "text": "Week 1: one tense.\nWeek 2: the other tense.",
+        "value": "50%",
+        "accent": ""
+      },
+      {
+        "label": "Group 2",
+        "text": "Week 1: both tenses.\nWeek 2: both tenses again.",
+        "value": "69%",
+        "win": true,
+        "accent": ""
+      }
+    ],
+    "text": "Doing both together felt harder.\nBut it worked better.",
+    "source": "Pan et al. (2025), Learning and Instruction"
+  },
+  "steps": [
+    "Comment PROMPT. We send you the prompt.",
+    "Tell the AI which tenses you already know.",
+    "The AI writes 10 sentences without the verb. You add the verb in the right tense."
+  ],
+  "prompt_title": "Your personal verb trainer",
+  "prompt_short": [
+    "You are my verb trainer. I am learning [German]."
+  ],
+  "prompt_blur": [
+    "My level is [A2]. My language is [English]. I already know these tenses: [present, past, future].",
+    "1. Write 10 short sentences about everyday life with a gap for the verb.",
+    "2. Mix the tenses in random order and do not tell me which one I need."
+  ],
+  "tease_a": "Get the full prompt:",
+  "tease_b": "Comment PROMPT",
+  "prompt_full": "You are my verb trainer. I am learning [German]. My level is [A2]. My language is [English]. I already know these tenses: [present, past, future].\n\n1. Write 10 short sentences in the language I am learning about everyday life. Leave a gap for the verb (two gaps if the verb has two parts) and give me its basic form.\n2. Mix the tenses in random order. Don't tell me which one I need. Give me a clue in the sentence, like the word for yesterday, now or tomorrow.\n3. Show me one sentence at a time. If I'm wrong, give me a hint first, then the answer. If two tenses are possible, accept both.\n4. At the end, tell me which tense was hardest for me.\n\nWhen I say \"again\", make 10 new sentences with more of my hardest tense.",
+  "cta_a": "Practise your\ntenses together.",
+  "cta_b": "Use them at our meetup.",
+  "caption_intro": "Do you practise verbs one tense at a time? Try doing them together 👇\n\nIn a study, 109 students learned two Spanish tenses. One group did one tense at a time. The other group practised both together. A week later, the group that did both together got 69% of the verb forms right. The other group got 50%.\n\nIt feels harder at first. That's normal, and it's worth it.\n\nLearn how a tense works, then practise it together with the ones you already know."
+}
