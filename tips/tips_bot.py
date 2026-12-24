@@ -19,6 +19,7 @@ MIN_DAYS = float(os.environ.get("TIPS_MIN_DAYS") or "3")  # 3 days -> about 2 ti
 TG_TOKEN = os.environ.get("TIPS_BOT_TOKEN", "")
 TG_CHAT = os.environ.get("TELEGRAM_CHAT_ID") or "1562355617"
 IG_TOKEN = os.environ.get("IG_TOKEN", "")
+IG_DM_TOKEN = os.environ.get("IG_DM_TOKEN") or IG_TOKEN  # the system-user token also covers comments + messages
 IG_USER_ID = os.environ.get("IG_USER_ID") or "17841423735641286"
 TG_GROUP_ID = os.environ.get("TG_GROUP_ID", "")  # Telegram community group; gets the IG link every GROUP_DAYS
 TG_GROUP_TOPIC_ID = os.environ.get("TG_GROUP_TOPIC_ID", "")  # forum topic inside the group (e.g. study tips)
@@ -190,6 +191,57 @@ def share_to_group(state, slug, tip, hook_slide):
         log("shared to group", slug)
 
 
+def prompt_dm_text(tip):
+    if tip.get("dm_text"):  # prompt too long for one DM: send a link to a page instead
+        return tip["dm_text"].replace("{link}", tip.get("dm_link", ""))[:990]
+    return (f"Hi! 👋 Here is the full prompt for Language Tip #{tip['number']}:\n\n{tip['prompt_full']}\n\n"
+            "Copy it into ChatGPT, Claude or any AI app. Then come and practise with real people "
+            "at our language exchange in Stuttgart! 🗣")[:990]
+
+
+def dm_base():
+    host = "graph.instagram.com" if IG_DM_TOKEN.startswith("IG") else "graph.facebook.com"
+    return f"https://{host}/v23.0"
+
+
+def handle_prompt_comments(state):
+    """Comment PROMPT on a tip post -> the full prompt by DM (Instagram private reply, max 7 days)."""
+    if not IG_DM_TOKEN:
+        return
+    for slug, st in state["tips"].items():
+        if st.get("status") != "posted" or not st.get("ig_id") or not st.get("posted_at"):
+            continue
+        if (now() - datetime.fromisoformat(st["posted_at"])).total_seconds() > 6.5 * 86400:
+            continue
+        tip = json.loads((ROOT / slug / "tip.json").read_text(encoding="utf-8"))
+        if not (tip.get("prompt_by_dm") or tip.get("dm_test")):
+            continue
+        done = set(st.get("dm_done", []))
+        url = f"{dm_base()}/{st['ig_id']}/comments"
+        params = {"fields": "id,text,username", "limit": 50, "access_token": IG_DM_TOKEN}
+        while url:
+            r = requests.get(url, params=params, timeout=30).json()
+            if "error" in r:
+                raise RuntimeError(f"read comments: {r['error'].get('message')}")
+            log("comments read", slug, len(r.get("data", [])))
+            for c in r.get("data", []):
+                if c["id"] in done or "prompt" not in (c.get("text") or "").lower():
+                    continue
+                res = requests.post(f"{dm_base()}/{IG_USER_ID}/messages", params={"access_token": IG_DM_TOKEN},
+                                    json={"recipient": {"comment_id": c["id"]},
+                                          "message": {"text": prompt_dm_text(tip)}}, timeout=30).json()
+                if "error" in res:
+                    raise RuntimeError(f"send DM: {res['error'].get('message')} (code {res['error'].get('code')}/{res['error'].get('error_subcode')})")
+                try:
+                    requests.post(f"{dm_base()}/{c['id']}/replies", params={"access_token": IG_DM_TOKEN}, data={"message": "Sent you a DM 📩"}, timeout=30)
+                except Exception as e:
+                    log("public reply failed", c["id"], e)
+                done.add(c["id"])
+                st["dm_done"] = sorted(done)
+                log("prompt DM sent", slug)
+            url, params = r.get("paging", {}).get("next"), None
+
+
 def raw_url(path):
     rel = path.resolve().relative_to(ROOT.parent).as_posix()
     return f"https://raw.githubusercontent.com/{REPO}/{BRANCH}/{rel}"
@@ -243,7 +295,8 @@ def main():
                 continue
             folder = ROOT / slug
             urls = [raw_url(p) for p in sorted((folder / "slides").glob("*.png"))]
-            caption = (folder / "caption.txt").read_text(encoding="utf-8")
+            cap_file = folder / "caption_fb.txt"
+            caption = (cap_file if cap_file.exists() else folder / "caption.txt").read_text(encoding="utf-8")
             if FB_PAGE_ID and FB_PAGE_TOKEN:
                 try:
                     tip["fb_id"] = fb_publish_album(urls, caption)
@@ -253,6 +306,16 @@ def main():
                     tip["fb_error"] = str(e)[:500]
                     tg("sendMessage", json={"chat_id": TG_CHAT,
                                             "text": f"⚠️ Instagram OK, but Facebook failed for {slug}:\n{str(e)[:500]}"})
+
+        # Comment PROMPT -> full prompt by DM; an error here never blocks the rest
+        try:
+            handle_prompt_comments(state)
+            state.pop("dm_error_warned", None)
+        except Exception as e:
+            log("prompt DMs failed", e)
+            if not state.get("dm_error_warned"):
+                tg("sendMessage", json={"chat_id": TG_CHAT, "text": f"⚠️ Prompt DMs are not working:\n{str(e)[:500]}"})
+                state["dm_error_warned"] = True
 
         # share the newest posted tip in the community group (at most every GROUP_DAYS)
         posted = [(t["posted_at"], s) for s, t in state["tips"].items() if t.get("status") == "posted" and t.get("posted_at")]
