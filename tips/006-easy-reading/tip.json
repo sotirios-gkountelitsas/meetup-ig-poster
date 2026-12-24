@@ -1,0 +1,55 @@
+{
+  "number": 6,
+  "title": "Read lots of easy texts",
+  "prompt_by_dm": true,
+  "prompt_tease": true,
+  "tease_a": "Get the full prompt:",
+  "tease_b": "Comment PROMPT",
+  "hook": [
+    {
+      "text": "Want to get better"
+    },
+    {
+      "text": "at understanding"
+    },
+    {
+      "text": "texts in a new"
+    },
+    {
+      "text": "language?"
+    },
+    {
+      "text": "Go easier,",
+      "accent": true
+    },
+    {
+      "text": "not harder.",
+      "accent": true
+    }
+  ],
+  "hook_sub": "Sounds wrong?\nScience says it works.",
+  "research": {
+    "title": "What research says",
+    "intro": "Researchers looked at 49 studies with about 5,900 language learners.",
+    "text": "Many of them read a lot of texts with only a few new words.\n\nThe result: they got better at understanding texts.",
+    "source": "Jeon & Day (2016); Hamada (2020)"
+  },
+  "steps": [
+    "Comment PROMPT. We send you the prompt.",
+    "Tell the AI your level and a topic you like.",
+    "Read at least one story a day. More than 3 new words? Ask for an easier one."
+  ],
+  "prompt_title": "Your personal story writer",
+  "prompt_short": [
+    "You write easy stories for me. I am learning [German]."
+  ],
+  "prompt_full": "You write easy stories for me. I am learning [German]. My level is [A2]. My language is [English]. I like [travel, football, crime stories].\n\n1. Write a story of about 150 words in the language I am learning. Use words I should know at my level and at most 3 new words. Make the new words bold.\n2. Under the story, explain the new words in my language.\n3. Ask me 2 easy questions about the story.\n4. Ask me: too easy, good or too hard? Change the next story to fit.\n5. Use the new words again in the next stories.\n\nWhen I say \"next\", continue the story.",
+  "cta_a": "Read easy stories.",
+  "cta_b": "Talk about them at our meetup.",
+  "caption_intro": "Want to get better at understanding texts in a new language? Go easier, not harder 👇\n\nResearchers put 49 studies with about 5,900 language learners together. Many of them read a lot of easy texts, with only a few new words. The result: they got better at understanding texts.\n\nSo pick a topic you like and read at least one story a day. The AI writes it for your level.",
+  "prompt_blur": [
+    "My level is [A2]. My language is [English]. I like [travel, football, crime stories].",
+    "1. Write a story of about 150 words for me and use only a few new words.",
+    "2. Under the story, explain the new words in my language and ask me questions."
+  ]
+}
