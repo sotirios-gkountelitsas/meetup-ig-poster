@@ -54,7 +54,8 @@
       ]
     },
     "006-easy-reading": {
-      "status": "new"
+      "status": "pending",
+      "sent_at": "2026-12-27T14:44:22.528965+00:00"
     },
     "007-mix-the-tenses": {
       "status": "new"
