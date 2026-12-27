@@ -1,5 +1,5 @@
 {
-  "tg_offset": 230012320,
+  "tg_offset": 230012321,
   "tips": {
     "002-hints-not-answers": {
       "status": "posted",
@@ -54,8 +54,13 @@
       ]
     },
     "006-easy-reading": {
-      "status": "pending",
-      "sent_at": "2026-12-27T14:44:22.528965+00:00"
+      "status": "posted",
+      "sent_at": "2026-12-27T14:44:22.528965+00:00",
+      "ig_id": "18046450190846633",
+      "posted_at": "2026-12-27T15:24:53.544375+00:00",
+      "ig_link": "https://www.instagram.com/p/DhdPkNwDUTZ/",
+      "fb_id": "101713399198515_1206549875455279",
+      "group_shared": 1
     },
     "007-mix-the-tenses": {
       "status": "new"
@@ -65,5 +70,5 @@
     }
   },
   "empty_warned": false,
-  "group_shared_at": "2026-12-24T14:43:43.249495+00:00"
+  "group_shared_at": "2026-12-27T15:25:05.707268+00:00"
 }
