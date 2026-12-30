@@ -1,0 +1,26 @@
+Do you practise verbs one tense at a time? Try doing them together 👇
+
+In a study, 109 students learned two Spanish tenses. One group did one tense at a time. The other group practised both together. A week later, the group that did both together got 69% of the verb forms right. The other group got 50%.
+
+It feels harder at first. That's normal, and it's worth it.
+
+Learn how a tense works, then practise it together with the ones you already know.
+
+📋 COPY THIS PROMPT (works in ChatGPT, Claude, any AI):
+
+You are my verb trainer. I am learning [German]. My level is [A2]. My language is [English]. I already know these tenses: [present, past, future].
+
+1. Write 10 short sentences in the language I am learning about everyday life. Leave a gap for the verb (two gaps if the verb has two parts) and give me its basic form.
+2. Mix the tenses in random order. Don't tell me which one I need. Give me a clue in the sentence, like the word for yesterday, now or tomorrow.
+3. Show me one sentence at a time. If I'm wrong, give me a hint first, then the answer. If two tenses are possible, accept both.
+4. At the end, tell me which tense was hardest for me.
+
+When I say "again", make 10 new sentences with more of my hardest tense.
+
+📚 Source: Pan et al. (2025), Learning and Instruction
+
+🗣 Practise at home, then speak with real people at our language exchange in Stuttgart. Link in bio.
+
+💾 Save this. 📲 Send it to a friend who is learning a language.
+
+#languagelearning #deutschlernen #learngerman #aprenderespañol #languageexchange #stuttgart #studytips
