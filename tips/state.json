@@ -72,7 +72,8 @@
       "group_shared": 1
     },
     "008-write-with-new-words": {
-      "status": "new"
+      "status": "pending",
+      "sent_at": "2027-01-02T16:33:04.656674+00:00"
     }
   },
   "empty_warned": false,
